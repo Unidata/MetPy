@@ -198,6 +198,20 @@ def test_quantify(test_ds_generic):
     assert_array_almost_equal(result.data, units.Quantity(original, 'K'))
 
 
+def test_quantify_dimension_coordinate():
+    """Test quantify method on a dimension coordinate variable (#3260)."""
+    dataset = xr.Dataset(
+        {'test': ('height', [280., 275., 270.])},
+        coords={'height': ('height', [0., 1., 2.], {'units': 'kilometers'})}
+    )
+    result = dataset['height'].metpy.quantify()
+    assert is_quantity(result.data)
+    assert result.data.units == units.kilometer
+    assert result.metpy.units == units.kilometer
+    assert 'units' not in result.attrs
+    assert_array_almost_equal(result.data, units.Quantity([0., 1., 2.], 'km'))
+
+
 def test_dequantify():
     """Test dequantify method for converting data away from Quantity."""
     original = xr.DataArray(units.Quantity([280, 290, 300], 'K'),
