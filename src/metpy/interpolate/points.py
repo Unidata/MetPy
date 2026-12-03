@@ -76,6 +76,14 @@ def barnes_point(sq_dist, values, kappa, gamma=None):
     value: float
         Interpolation value for grid point.
 
+    Notes
+    -----
+    ``kappa`` is the dimensional response parameter. The functions
+    :func:`~metpy.interpolate.interpolate_to_points` and
+    :func:`~metpy.interpolate.interpolate_to_grid` compute it from ``kappa_star``
+    following eq. 13 of [Koch1983]_; see the Notes of those functions for how that
+    ``kappa_star`` relates to the values in Fig. 1 of [Koch1983]_.
+
     """
     if gamma is None:
         gamma = 1
@@ -317,7 +325,8 @@ def interpolate_to_points(points, values, xi, interp_type='linear', minimum_neig
         Adjustable smoothing parameter for the barnes interpolation. Default 0.25.
     kappa_star: float
         Response parameter for barnes interpolation, specified non-dimensionally
-        in terms of the Nyquist. Default 5.052.
+        in terms of the Nyquist. Default 5.052. See Notes for how this relates to the
+        values in [Koch1983]_.
     search_radius: float
         A search radius to use for the Barnes and Cressman interpolation schemes.
         If search_radius is not specified, it will default to 5 times the average spacing of
@@ -343,6 +352,17 @@ def interpolate_to_points(points, values, xi, interp_type='linear', minimum_neig
     -----
     This function primarily acts as a wrapper for the individual interpolation routines. The
     individual functions are also available for direct use.
+
+    The default ``kappa_star`` of 5.052 matches GEMPAK, and ``kappa`` follows eq. 13 of
+    [Koch1983]_:
+
+    .. math:: \kappa = \kappa^* \left(\frac{2 \Delta n}{\pi}\right)^2
+
+    where :math:`\Delta n` is the average distance from each observation to its nearest
+    neighbor. The :math:`\kappa^*` values in Fig. 1 of [Koch1983]_ instead use
+    :math:`\kappa = 4 \kappa^* \Delta n^2` (that is, :math:`\kappa = \kappa^* L^2` with
+    :math:`L = 2 \Delta n`), so a value taken from there must be multiplied by :math:`\pi^2`
+    before passing it here. The default of 5.052 is about 0.512 in that convention.
 
     """
     # If this is a type that `griddata` handles, hand it along to `griddata`
