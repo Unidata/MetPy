@@ -1571,11 +1571,16 @@ def vector_derivative(u, v, *, dx=None, dy=None, x_dim=-1, y_dim=-2,
     if map_factor_correction and ('du/dy' in derivatives or 'dv/dy' in derivatives):
         derivatives['dm/dx'] = None
 
-    # Compute the Cartesian derivatives
+    # Compute the Cartesian derivatives. Differentiate the reciprocals of the map
+    # scale factors (1/p, 1/m) since (m/p) * dp/dy = -m * p * d(1/p)/dy and
+    # 1/p = cos(lat) stays smooth near the poles where p = sec(lat) blows up.
+    scalars = {'du': u, 'dv': v}
+    if map_factor_correction:
+        scalars['dp'] = 1 / parallel_scale
+        scalars['dm'] = 1 / meridional_scale
+
     for component in derivatives:
-        scalar = {
-            'du': u, 'dv': v, 'dp': parallel_scale, 'dm': meridional_scale
-        }[component[:2]]
+        scalar = scalars[component[:2]]
         delta, dim = (dx, x_dim) if component[-2:] == 'dx' else (dy, y_dim)
         derivatives[component] = first_derivative(scalar, delta=delta, axis=dim)
 
@@ -1583,9 +1588,9 @@ def vector_derivative(u, v, *, dx=None, dy=None, x_dim=-1, y_dim=-2,
     if map_factor_correction:
         # Factor against opposite component
         if 'dp/dy' in derivatives:
-            dx_correction = meridional_scale / parallel_scale * derivatives['dp/dy']
+            dx_correction = -meridional_scale * parallel_scale * derivatives['dp/dy']
         if 'dm/dx' in derivatives:
-            dy_correction = parallel_scale / meridional_scale * derivatives['dm/dx']
+            dy_correction = -parallel_scale * meridional_scale * derivatives['dm/dx']
 
         # Corrected terms
         if 'du/dx' in derivatives:
