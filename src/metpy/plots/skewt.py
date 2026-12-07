@@ -456,7 +456,8 @@ class SkewT:
         Parameters
         ----------
         t0 : array-like, optional
-            Starting temperature values in Kelvin. If none are given, they will be
+            Potential temperature values in Kelvin, i.e. the temperature of each adiabat
+            at the 1000 hPa reference pressure. If none are given, they will be
             generated using the current temperature range at the bottom of
             the plot.
         pressure : array-like, optional
@@ -515,8 +516,9 @@ class SkewT:
         Parameters
         ----------
         t0 : array-like, optional
-            Starting temperature values in Kelvin. If none are given, they will be
-            generated using the current temperature range at the bottom of
+            Wet-bulb potential temperature values in Kelvin, i.e. the temperature of each
+            moist adiabat at the 1000 hPa reference pressure. If none are given, they will
+            be generated using the current temperature range at the bottom of
             the plot.
         pressure : array-like, optional
             Pressure values to be included in the moist adiabats. If not
