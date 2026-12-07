@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=6b12ec79"></script>
+    <script src="../../_static/documentation_options.js?v=5cea6613"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -75,7 +75,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="0.0dev" />
-    <meta name="docbuild:last-update" content="Nov 18, 2026 at 19:13:54"/>
+    <meta name="docbuild:last-update" content="Dec 07, 2026 at 23:24:01"/>
     <link rel="canonical" href="https://unidata.github.io/MetPy/latest/examples/formats/GINI_Water_Vapor.html" />
 
   </head>
@@ -639,8 +639,8 @@ Attributes:
 </div>
 <p>Pull out the data and (x, y) coordinates. We use <em class="xref py py-obj">metpy.parse_cf</em> to handle parsing some
 netCDF Climate and Forecasting (CF) metadata to simplify working with projections.</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span></span><a href="https://docs.xarray.dev/en/stable/generated/xarray.IndexVariable.html#xarray.IndexVariable" title="xarray.core.variable.IndexVariable" class="sphx-glr-backref-module-xarray-core-variable sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">x</span></a> <span class="o">=</span> <a href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.variables.html#xarray.Dataset.variables" title="xarray.Dataset.variables" class="sphx-glr-backref-module-xarray sphx-glr-backref-type-py-property"><span class="n">ds</span><span class="o">.</span><span class="n">variables</span></a><span class="p">[</span><span class="s1">'x'</span><span class="p">][:]</span>
-<a href="https://docs.xarray.dev/en/stable/generated/xarray.IndexVariable.html#xarray.IndexVariable" title="xarray.core.variable.IndexVariable" class="sphx-glr-backref-module-xarray-core-variable sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">y</span></a> <span class="o">=</span> <a href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.variables.html#xarray.Dataset.variables" title="xarray.Dataset.variables" class="sphx-glr-backref-module-xarray sphx-glr-backref-type-py-property"><span class="n">ds</span><span class="o">.</span><span class="n">variables</span></a><span class="p">[</span><span class="s1">'y'</span><span class="p">][:]</span>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span></span><a href="https://docs.xarray.dev/en/stable/generated/xarray.IndexVariable.html#xarray.IndexVariable" title="xarray.core.variable.IndexVariable" class="sphx-glr-backref-module-xarray-core-variable sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">x</span></a> <span class="o">=</span> <a href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.variables.html#xarray.Dataset.variables" title="xarray.core.dataset.Dataset.variables" class="sphx-glr-backref-module-xarray-core-dataset sphx-glr-backref-type-py-property"><span class="n">ds</span><span class="o">.</span><span class="n">variables</span></a><span class="p">[</span><span class="s1">'x'</span><span class="p">][:]</span>
+<a href="https://docs.xarray.dev/en/stable/generated/xarray.IndexVariable.html#xarray.IndexVariable" title="xarray.core.variable.IndexVariable" class="sphx-glr-backref-module-xarray-core-variable sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">y</span></a> <span class="o">=</span> <a href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.variables.html#xarray.Dataset.variables" title="xarray.core.dataset.Dataset.variables" class="sphx-glr-backref-module-xarray-core-dataset sphx-glr-backref-type-py-property"><span class="n">ds</span><span class="o">.</span><span class="n">variables</span></a><span class="p">[</span><span class="s1">'y'</span><span class="p">][:]</span>
 <a href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="xarray.core.dataarray.DataArray" class="sphx-glr-backref-module-xarray-core-dataarray sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">dat</span></a> <span class="o">=</span> <a href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="xarray.core.dataset.Dataset" class="sphx-glr-backref-module-xarray-core-dataset sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">ds</span></a><span class="o">.</span><span class="n">metpy</span><span class="o">.</span><span class="n">parse_cf</span><span class="p">(</span><span class="s1">'WV'</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -659,7 +659,7 @@ the projection information.</p>
 <a href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show" class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">()</span>
 </pre></div>
 </div>
-<img src="../../_images/sphx_glr_GINI_Water_Vapor_001.png" srcset="../../_images/sphx_glr_GINI_Water_Vapor_001.png" alt="GINI Water Vapor" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.616 seconds)</p>
+<img src="../../_images/sphx_glr_GINI_Water_Vapor_001.png" srcset="../../_images/sphx_glr_GINI_Water_Vapor_001.png" alt="GINI Water Vapor" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.935 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-examples-formats-gini-water-vapor-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5f6dfc4b913dc349eba9f04f6161b5f1/GINI_Water_Vapor.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">GINI_Water_Vapor.ipynb</span></code></a></p>
