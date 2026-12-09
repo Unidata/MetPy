@@ -996,13 +996,24 @@ class ImagePlot(PlotScalar, ColorfillTraits, ValidationMixin):
 
         """
         x_like = self.griddata[self.griddata.dims[1]]
+        griddata = self.griddata
 
         # At least currently imshow with cartopy does not like this
         if 'degree' in x_like.units:
             x_like = x_like.data
-            x_like = np.where(x_like > 180 , x_like - 360, x_like)
+            if np.any(x_like > 180):
+                x_like = np.where(x_like > 180, x_like - 360, x_like)
+                # Wrapping alone makes the coordinates non-monotonic for data
+                # spanning the 180 degree meridian (e.g. a full [0, 360] grid
+                # becomes [0, ..., 180, -179, ..., -1]), which gives imshow a
+                # degenerate extent. Sort the coordinates and reorder the data
+                # columns to match.
+                if np.any(np.diff(x_like) < 0):
+                    order = np.argsort(x_like)
+                    x_like = x_like[order]
+                    griddata = griddata.isel({griddata.dims[1]: order})
 
-        return x_like, self.griddata[self.griddata.dims[0]], self.griddata
+        return x_like, griddata[griddata.dims[0]], griddata
 
     def _build(self):
         """Build the plot by calling any plotting methods as necessary."""

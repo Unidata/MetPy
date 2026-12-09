@@ -26,6 +26,40 @@ from metpy.testing import needs_cartopy, version_check
 from metpy.units import units
 
 
+def test_image_plot_plotdata_full_globe_longitudes():
+    """Test that ImagePlot handles data on a full [0, 360] longitude grid.
+
+    Regression test: wrapping longitudes above 180 degrees without reordering
+    made the x coordinates non-monotonic and produced a degenerate image
+    extent (x[0] of 0 and x[-1] of -1 for a 1 degree grid), so the image did
+    not display.
+    """
+    lon = np.arange(0, 360, 1.0)
+    lat = np.arange(-45, 46, 1.0)
+    # Encode the longitude in the data values so column order can be checked
+    data = np.broadcast_to(lon, (len(lat), len(lon))).copy()
+    da = xr.DataArray(data, dims=('lat', 'lon'),
+                      coords={'lat': ('lat', lat, {'units': 'degrees_north'}),
+                              'lon': ('lon', lon, {'units': 'degrees_east'})},
+                      attrs={'units': 'kelvin'})
+    ds = xr.Dataset({'t': da}).metpy.assign_crs(grid_mapping_name='latitude_longitude',
+                                                earth_radius=6371229.0)
+
+    img = ImagePlot()
+    img.data = ds
+    img.field = 't'
+
+    x_like, _y_like, imdata = img.plotdata
+    x = np.asarray(x_like, dtype=float)
+
+    # Coordinates must be sorted so the image extent spans the globe
+    assert np.all(np.diff(x) > 0)
+    assert x[0] == -179.0
+    assert x[-1] == 180.0
+    # Data columns must have been reordered to stay aligned with the coordinates
+    np.testing.assert_array_equal(np.asarray(imdata.values, dtype=float)[0], x % 360)
+
+
 @pytest.mark.mpl_image_compare(remove_text=True,
                                tolerance=2.58 if version_check('matplotlib<3.10') else 0.0081)
 @needs_cartopy
