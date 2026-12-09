@@ -1055,10 +1055,11 @@ def parse_grid_arguments(func):
                 _warnings.warn('Horizontal dimension numbers not found. Defaulting to '
                                '(..., Y, X) order.')
 
-        # Fill in vertical_dim
+        # Fill in vertical_dim only if the calculation uses it.
         if (
             grid_prototype is not None
             and 'vertical_dim' in bound_args.arguments
+            and not (func.__name__ == 'advection' and bound_args.arguments['w'] is None)
         ):
             try:
                 bound_args.arguments['vertical_dim'] = (
