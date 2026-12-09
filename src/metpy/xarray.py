@@ -232,7 +232,17 @@ class MetPyDataArrayAccessor:
             and np.issubdtype(self._data_array.data.dtype, np.number)
         ):
             # Only quantify if not already quantified and is quantifiable
-            quantified_dataarray = self._data_array.copy(data=self.unit_array)
+            if self._data_array.name in self._data_array.xindexes:
+                # A coordinate variable is tied to its index, which cannot hold
+                # a Quantity, so copying the quantified data in either drops
+                # the units or fails casting the Quantity to an index.
+                # Dissociate the data from the index by multiplying by the
+                # units, as in the manual workaround for this case.
+                quantified_dataarray = self._data_array * self.units
+            else:
+                quantified_dataarray = self._data_array.copy(data=self.unit_array)
+                if not is_quantity(quantified_dataarray.data):
+                    quantified_dataarray = self._data_array * self.units
             if 'units' in quantified_dataarray.attrs:
                 del quantified_dataarray.attrs['units']
         else:
