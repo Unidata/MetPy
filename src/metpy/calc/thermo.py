@@ -5539,4 +5539,5 @@ def sweat_index(pressure, temperature, dewpoint, speed, direction, vertical_dim=
     shear_term[~required] = 0
 
     # Calculate sweat index.
-    return first_term + second_term + (2 * f850.m) + f500.m + shear_term
+    return (first_term + second_term + 2 * f850.m_as('knots') + f500.m_as('knots')
+            + shear_term)
