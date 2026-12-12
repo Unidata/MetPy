@@ -1821,6 +1821,19 @@ def test_thickness_hydrostatic_isothermal():
     assert_almost_equal(thickness, 5541.91 * units.m, 2)
 
 
+def test_thickness_hydrostatic_pressure_order():
+    """Test that the thickness does not depend on the order of the profile."""
+    pressure = np.array([959., 779.2, 751.3, 724.3, 700., 269.]) * units.hPa
+    temperature = np.array([22.2, 14.6, 12., 9.4, 7., -38.]) * units.degC
+    mixing = np.array([0.01458, 0.00209, 0.00224, 0.00240, 0.00256, 0.00010])
+    for order in (slice(None, None, -1), [2, 0, 5, 1, 4, 3]):
+        assert_almost_equal(thickness_hydrostatic(pressure[order], temperature[order]),
+                            9875.222 * units.m, 2)
+        thickness = thickness_hydrostatic(pressure[order], temperature[order],
+                                          mixing_ratio=mixing[order])
+        assert_almost_equal(thickness, 9891.706 * units.m, 2)
+
+
 def test_thickness_hydrostatic_isothermal_subset():
     """Test the thickness calculation for a dry isothermal layer subset at 0 degC."""
     pressure = np.arange(1000, 500 - 1e-10, -10) * units.hPa

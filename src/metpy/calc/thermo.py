@@ -4068,12 +4068,15 @@ def thickness_hydrostatic(pressure, temperature, mixing_ratio=None,
     # ratio being given
     if bottom is None and depth is None:
         if mixing_ratio is None:
-            layer_p, layer_virttemp = pressure, temperature
+            layer_virttemp = temperature
         else:
-            layer_p = pressure
             layer_virttemp = virtual_temperature._nounit(
                 temperature, mixing_ratio, molecular_weight_ratio
             )
+        # integrate from high to low pressure, as get_layer does when bounds are given
+        sort_inds = np.argsort(pressure)[::-1]
+        layer_p = pressure[sort_inds]
+        layer_virttemp = layer_virttemp[sort_inds]
     else:
         if mixing_ratio is None:
             # Note: get_layer works on *args and has arguments that make the function behave
