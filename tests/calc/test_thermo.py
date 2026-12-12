@@ -2933,6 +2933,22 @@ def test_sweat_index():
     assert_almost_equal(sweat, 227., 2)
 
 
+def test_sweat_index_wind_speed_units():
+    """Test that the SWEAT Index does not depend on the units of wind speed."""
+    pressure = np.array([1000., 850., 700., 500., 300.]) * units.hPa
+    temperature = np.array([30., 20., 8., -10., -40.]) * units.degC
+    dewpoint = np.array([22., 16., 0., -20., -50.]) * units.degC
+    speed = np.array([10., 30., 40., 50., 70.]) * units.knots
+    direction = np.array([150., 200., 230., 260., 270.]) * units.degree
+
+    # 12 * 16 + 20 * (56 - 49) + 2 * 30 + 50 + 125 * (sin(60 deg) + 0.2)
+    truth = 575.2531755
+    sweat_knots = sweat_index(pressure, temperature, dewpoint, speed, direction)
+    sweat_ms = sweat_index(pressure, temperature, dewpoint, speed.to('m/s'), direction)
+    assert_almost_equal(sweat_knots, truth, 4)
+    assert_almost_equal(sweat_ms, truth, 4)
+
+
 def test_sweat_index_xarray(index_xarray_data):
     """Test the SWEAT index calculation with a grid of xarray data."""
     result = sweat_index(index_xarray_data.isobaric, index_xarray_data.temperature,
