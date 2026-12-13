@@ -254,7 +254,7 @@ def test_ship_surface():
     uidx = gempak.index.unique()
 
     for stn, dt in uidx:
-        ugem = gempak.loc[(stn, dt), ]
+        ugem = gempak.loc[[(stn, dt)]]
         gstns = gsf.sfjson(station_id=stn, date_time=dt)
 
         assert len(ugem) == len(gstns)
