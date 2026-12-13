@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from metpy.plots import Emagram, Hodograph, SkewT, Stuve
+from metpy.plots.skewt import _interval_contains
 from metpy.testing import autoclose_figure, version_check
 from metpy.units import units
 
@@ -885,3 +886,16 @@ def test_emagram_wide_aspect_ratio(test_profile):
     # This works around the fact that newer pint versions default to degrees_Celsius
     emagram.ax.set_xlabel('degC')
     return fig
+
+
+@pytest.mark.parametrize('interval, val, expected', [
+    ((0, 10), 5, True),
+    ((10, 0), 5, True),
+    ((0, 10), 10, True),
+    ((10, 0), 0, True),
+    ((0, 10), 11, False),
+    ((10, 0), -1, False),
+])
+def test_interval_contains(interval, val, expected):
+    """Test the inclusive interval check used for skewed ticks, with limits in either order."""
+    assert _interval_contains(interval, val) is expected
