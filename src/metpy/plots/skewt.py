@@ -31,6 +31,18 @@ from ..units import concatenate, is_quantity, units
 exporter = Exporter(globals())
 
 
+def _interval_contains(interval, val):
+    """Check, inclusively, whether an interval includes a given value.
+
+    This replaces ``matplotlib.transforms.interval_contains``, which was deprecated in
+    Matplotlib 3.11. The endpoints of ``interval`` can be given in either order.
+    """
+    lower, upper = interval
+    if lower > upper:
+        lower, upper = upper, lower
+    return lower <= val <= upper
+
+
 class SkewTTransform(transforms.Affine2D):
     """Perform Skew transform for Skew-T plotting.
 
@@ -103,18 +115,17 @@ class SkewXTick(maxis.XTick):
     @property
     def lower_in_bounds(self):
         """Whether the lower part of the tick is in bounds."""
-        return transforms.interval_contains(self.axes.lower_xlim, self.get_loc())
+        return _interval_contains(self.axes.lower_xlim, self.get_loc())
 
     @property
     def upper_in_bounds(self):
         """Whether the upper part of the tick is in bounds."""
-        return transforms.interval_contains(self.axes.upper_xlim, self.get_loc())
+        return _interval_contains(self.axes.upper_xlim, self.get_loc())
 
     @property
     def grid_in_bounds(self):
         """Whether any of the tick grid line is in bounds."""
-        return transforms.interval_contains(self.axes.xaxis.get_view_interval(),
-                                            self.get_loc())
+        return _interval_contains(self.axes.xaxis.get_view_interval(), self.get_loc())
 
 
 class SkewXAxis(maxis.XAxis):
