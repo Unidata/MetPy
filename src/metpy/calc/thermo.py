@@ -603,6 +603,17 @@ def moist_lapse(pressure, temperature, reference_pressure=None):
     if np.isnan(reference_pressure) or np.all(np.isnan(temperature)):
         return np.full((temperature.size, pressure.size), np.nan)
 
+    # The solver never returns when asked to integrate to a NaN pressure, so solve at the
+    # valid levels and leave the missing ones as NaN
+    missing = np.isnan(pressure)
+    if np.any(missing):
+        ret = np.full((temperature.size, pressure.size), np.nan)
+        if not np.all(missing):
+            ret[:, ~missing] = np.reshape(
+                moist_lapse._nounit(pressure[~missing], temperature, reference_pressure),
+                (temperature.size, -1))
+        return ret.squeeze()
+
     pres_decreasing = (pressure[0] > pressure[-1])
     if pres_decreasing:
         # Everything is easier if pressures are in increasing order
