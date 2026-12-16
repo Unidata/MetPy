@@ -231,6 +231,15 @@ def test_moist_lapse_nan_ref_press():
     assert_nan(temp, units.degC)
 
 
+def test_moist_lapse_nan_pressure():
+    """Test moist_lapse leaves missing pressure levels as nan and solves the others."""
+    pressure = np.array([1050., 800., np.nan, 500., 400.]) * units.mbar
+    temp = moist_lapse(pressure, np.array([19.85, 25.6]) * units.degC, 1000. * units.mbar)
+    true_temp = np.array([[294.76, 284.64, np.nan, 264.41, 252.88],
+                          [300.35, 291.27, np.nan, 274.04, 264.62]]) * units.kelvin
+    assert_array_almost_equal(temp, true_temp, 2)
+
+
 def test_moist_lapse_downwards():
     """Test moist_lapse when integrating downwards (#2128)."""
     temp = moist_lapse(units.Quantity([600, 700], 'mbar'), units.Quantity(0, 'degC'))
