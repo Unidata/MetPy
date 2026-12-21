@@ -273,6 +273,17 @@ def test_heat_index_vs_nws():
     assert_array_almost_equal(hi, truth, 0)
 
 
+def test_heat_index_low_rh_simple_formula():
+    """Test that the low-RH adjustment is not applied to the simple formula."""
+    # Just above 80F at very low RH the simple formula is below 79F, so the Rothfusz
+    # regression and its adjustments are not used (Anderson et al. 2013)
+    temp = units.Quantity(np.array([80., 80., 81.]), units.degF)
+    rh = units.Quantity(np.array([1., 5., 4.]), units.percent)
+    hi = heat_index(temp, rh)
+    simple = 1.1 * temp.m - 10.3 + 0.047 * rh.m
+    assert_array_almost_equal(hi, units.Quantity(simple, units.degF), 6)
+
+
 def test_heat_index_kelvin():
     """Test heat_index when given Kelvin temperatures."""
     temp = 308.15 * units.degK

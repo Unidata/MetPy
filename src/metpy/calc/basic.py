@@ -326,10 +326,13 @@ def heat_index(temperature, relative_humidity, mask_undefined=True):
     if np.any(sel):
         hi[sel] = b[sel]
 
+    # The adjustments below only apply to the full regression (b), not to the simple formula
+    regression = np.array(sel)
+
     # Adjustment for RH <= 13% and 80F <= T <= 112F
     sel = np.array((relative_humidity <= units.Quantity(13., 'percent'))
                    & (temperature >= units.Quantity(80., 'degF'))
-                   & (temperature <= units.Quantity(112., 'degF')))
+                   & (temperature <= units.Quantity(112., 'degF'))) & regression
     if np.any(sel):
         rh15adj = ((13. - relative_humidity[sel] * 100.) / 4.
                    * np.sqrt((units.Quantity(17., 'delta_degF')
@@ -340,7 +343,7 @@ def heat_index(temperature, relative_humidity, mask_undefined=True):
     # Adjustment for RH > 85% and 80F <= T <= 87F
     sel = np.array((relative_humidity > units.Quantity(85., 'percent'))
                    & (temperature >= units.Quantity(80., 'degF'))
-                   & (temperature <= units.Quantity(87., 'degF')))
+                   & (temperature <= units.Quantity(87., 'degF'))) & regression
     if np.any(sel):
         rh85adj = (0.02 * (relative_humidity[sel] * 100. - 85.)
                    * (units.Quantity(87., 'delta_degF') - delta[sel]))
