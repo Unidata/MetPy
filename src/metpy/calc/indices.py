@@ -449,7 +449,7 @@ def corfidi_storm_motion(pressure, u, v, *, u_llj=None, v_llj=None):
     if pressure[-1] > units.Quantity(300, 'hectopascal'):
         depth = bottom - pressure[-1]
     else:
-        depth = units.Quantity(550, 'hectopascal')
+        depth = bottom - units.Quantity(300, 'hectopascal')
     cloud_layer_winds = mean_pressure_weighted(pressure, u, v,
                                                bottom=bottom,
                                                depth=depth)

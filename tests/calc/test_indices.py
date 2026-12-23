@@ -221,6 +221,17 @@ def test_corfidi_corfidi_cloudlayer_trimmed():
     assert_almost_equal(motion_no_top.flatten(), truth_no_top, 8)
 
 
+def test_corfidi_motion_surface_above_850():
+    """Test corfidi MCS motion stops the cloud layer at 300 hPa for a high surface."""
+    p = [800., 550., 300., 250.] * units.hPa
+    u = [10., 10., 10., 10.] * units('m/s')
+    v = [0., 0., 0., 10.] * units('m/s')
+    upwind, downwind = corfidi_storm_motion(p, u, v, u_llj=5 * units('m/s'),
+                                            v_llj=0 * units('m/s'))
+    assert_almost_equal(upwind, [5., 0.] * units('m/s'), 8)
+    assert_almost_equal(downwind, [15., 0.] * units('m/s'), 8)
+
+
 def test_corfidi_motion_with_nans():
     """Test corfidi MCS motion with observed sounding with nans."""
     data = get_upper_air_data(datetime(2016, 5, 22, 0), 'DDC')
