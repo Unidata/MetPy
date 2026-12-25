@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Test various METARs."""
 from datetime import datetime
+from io import StringIO
 
 import numpy as np
 from numpy.testing import assert_almost_equal
@@ -248,37 +249,37 @@ def test_parse_file():
 
     # Check counts (non-NaN) of various fields
     counts = df.count()
-    assert counts.station_id == 8980
-    assert counts.latitude == 8968
-    assert counts.longitude == 8968
-    assert counts.elevation == 8968
-    assert counts.date_time == 8980
-    assert counts.wind_direction == 8577
-    assert counts.wind_speed == 8844
-    assert counts.wind_gust == 347
-    assert counts.visibility == 8486
-    assert counts.current_wx1 == 1090
+    assert counts.station_id == 9001
+    assert counts.latitude == 8973
+    assert counts.longitude == 8973
+    assert counts.elevation == 8973
+    assert counts.date_time == 9001
+    assert counts.wind_direction == 8598
+    assert counts.wind_speed == 8865
+    assert counts.wind_gust == 350
+    assert counts.visibility == 8507
+    assert counts.current_wx1 == 1093
     assert counts.current_wx2 == 82
     assert counts.current_wx3 == 1
-    assert counts.low_cloud_type == 7361
-    assert counts.low_cloud_level == 3867
-    assert counts.medium_cloud_type == 1646
-    assert counts.medium_cloud_level == 1641
-    assert counts.high_cloud_type == 632
-    assert counts.high_cloud_level == 626
+    assert counts.low_cloud_type == 7381
+    assert counts.low_cloud_level == 3881
+    assert counts.medium_cloud_type == 1652
+    assert counts.medium_cloud_level == 1647
+    assert counts.high_cloud_type == 633
+    assert counts.high_cloud_level == 627
     assert counts.highest_cloud_type == 37
     assert counts.highest_cloud_level == 37
-    assert counts.cloud_coverage == 8980
-    assert counts.air_temperature == 8779
-    assert counts.dew_point_temperature == 8740
-    assert counts.altimeter == 8458
-    assert counts.remarks == 8980
+    assert counts.cloud_coverage == 9001
+    assert counts.air_temperature == 8800
+    assert counts.dew_point_temperature == 8761
+    assert counts.altimeter == 8479
+    assert counts.remarks == 9001
     assert (df.current_wx1_symbol != 0).sum() == counts.current_wx1
     assert (df.current_wx2_symbol != 0).sum() == counts.current_wx2
     assert (df.current_wx3_symbol != 0).sum() == counts.current_wx3
-    assert counts.air_pressure_at_sea_level == 8378
-    assert counts.eastward_wind == 8577
-    assert counts.northward_wind == 8577
+    assert counts.air_pressure_at_sea_level == 8383
+    assert counts.eastward_wind == 8598
+    assert counts.northward_wind == 8598
 
     # KVPZ 011156Z AUTO 27005KT 10SM CLR 23/19 A3004 RMK AO2 SLP166
     test = df[df.station_id == 'KVPZ']
@@ -311,37 +312,37 @@ def test_parse_file_bad_encoding():
 
     # Check counts (non-NaN) of various fields
     counts = df.count()
-    assert counts.station_id == 8802
-    assert counts.latitude == 8789
-    assert counts.longitude == 8789
-    assert counts.elevation == 8789
-    assert counts.date_time == 8802
-    assert counts.wind_direction == 8377
-    assert counts.wind_speed == 8673
-    assert counts.wind_gust == 1053
-    assert counts.visibility == 8312
-    assert counts.current_wx1 == 1412
+    assert counts.station_id == 8848
+    assert counts.latitude == 8795
+    assert counts.longitude == 8795
+    assert counts.elevation == 8795
+    assert counts.date_time == 8848
+    assert counts.wind_direction == 8423
+    assert counts.wind_speed == 8719
+    assert counts.wind_gust == 1054
+    assert counts.visibility == 8358
+    assert counts.current_wx1 == 1421
     assert counts.current_wx2 == 213
     assert counts.current_wx3 == 3
-    assert counts.low_cloud_type == 7672
-    assert counts.low_cloud_level == 3816
-    assert counts.medium_cloud_type == 1632
-    assert counts.medium_cloud_level == 1623
-    assert counts.high_cloud_type == 546
-    assert counts.high_cloud_level == 545
+    assert counts.low_cloud_type == 7715
+    assert counts.low_cloud_level == 3834
+    assert counts.medium_cloud_type == 1638
+    assert counts.medium_cloud_level == 1629
+    assert counts.high_cloud_type == 547
+    assert counts.high_cloud_level == 546
     assert counts.highest_cloud_type == 40
     assert counts.highest_cloud_level == 40
-    assert counts.cloud_coverage == 8802
-    assert counts.air_temperature == 8597
-    assert counts.dew_point_temperature == 8536
-    assert counts.altimeter == 8252
-    assert counts.remarks == 8802
+    assert counts.cloud_coverage == 8848
+    assert counts.air_temperature == 8639
+    assert counts.dew_point_temperature == 8578
+    assert counts.altimeter == 8294
+    assert counts.remarks == 8848
     assert (df.current_wx1_symbol != 0).sum() == counts.current_wx1
     assert (df.current_wx2_symbol != 0).sum() == counts.current_wx2
     assert (df.current_wx3_symbol != 0).sum() == counts.current_wx3
-    assert counts.air_pressure_at_sea_level == 8207
-    assert counts.eastward_wind == 8377
-    assert counts.northward_wind == 8377
+    assert counts.air_pressure_at_sea_level == 8213
+    assert counts.eastward_wind == 8423
+    assert counts.northward_wind == 8423
 
     # KDEN 052353Z 16014KT 10SM FEW120 FEW220 02/M07 A3008 RMK AO2 SLP190 T00171072...
     test = df[df.station_id == 'KDEN']
@@ -362,6 +363,21 @@ def test_parse_file_object():
     assert test.altimeter.values == 30.03
     assert_almost_equal(test.eastward_wind.values, 0)
     assert_almost_equal(test.northward_wind.values, 6)
+
+
+def test_parse_file_keeps_all_stations():
+    """Test that only repeated reports from the same station are dropped."""
+    # K1DM and K1HM are not in the station table, and CYQT and CZTB share a location
+    reports = StringIO(
+        'K1DM 011158Z AUTO 18006KT 10SM CLR 11/09 A3003 RMK AO2\n'
+        'K1HM 011158Z AUTO 18018KT 10SM CLR 13/10 A3008 RMK AO2\n'
+        'CYQT 011200Z 00000KT 15SM FEW040 16/13 A2989 RMK SLP127\n'
+        'CZTB 011200Z AUTO 25002KT 16/14 RMK AO1\n'
+        'KDEN 011153Z 18005KT 10SM CLR 15/10 A3010 RMK AO2\n'
+        'KDEN 011153Z COR 18005KT 10SM CLR 16/10 A3010 RMK AO2\n')
+    df = parse_metar_file(reports, year=2019, month=7)
+    assert df.station_id.tolist() == ['K1DM', 'K1HM', 'CYQT', 'CZTB', 'KDEN']
+    assert_almost_equal(df.air_temperature.values, [11, 13, 16, 16, 16])
 
 
 def test_parse_no_pint_objects_in_df():
