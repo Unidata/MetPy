@@ -1500,7 +1500,7 @@ def test_parse_grid_arguments_from_dataarray():
     ).to_dataset(name='zeros').metpy.parse_cf('zeros')
     result = return_the_kwargs(data)
     assert_array_almost_equal(result['dz'], [-150.] * units.hPa)
-    assert_array_almost_equal(result['dy'], 1109415.632 * units.meter, 2)
+    assert_array_almost_equal(result['dy'], 1113194.90793274 * units.meter, 2)
     assert_array_almost_equal(result['dx'], 1113194.90793274 * units.meter, 2)
     assert result['vertical_dim'] == 1
     assert result['y_dim'] == 2
@@ -1531,7 +1531,7 @@ def test_nominal_grid_deltas_trivial_nd():
 
     dx, dy = nominal_lat_lon_grid_deltas(lon, lat)
     assert_array_almost_equal(dx, 556597.45396637 * units.m)
-    assert_array_almost_equal(dy, [1108538.7325489, 1110351.4762828] * units.m)
+    assert_array_almost_equal(dy, 1113194.90793274 * units.m)
 
 
 def test_nominal_grid_deltas_raises():

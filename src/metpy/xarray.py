@@ -527,7 +527,7 @@ class MetPyDataArrayAccessor:
                 or (hasattr(self, 'longitude') and self.longitude.squeeze().ndim == 1
                     and hasattr(self, 'latitude') and self.latitude.squeeze().ndim == 1)
         ):
-            # Calculate dx and dy on ellipsoid (on equator and 0 deg meridian, respectively)
+            # Calculate nominal dx and dy before applying map factors
             from .calc.tools import nominal_lat_lon_grid_deltas
             crs = getattr(self, 'pyproj_crs', CRS('+proj=latlon'))
             dx, dy = nominal_lat_lon_grid_deltas(
