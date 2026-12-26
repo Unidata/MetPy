@@ -879,13 +879,10 @@ def nominal_lat_lon_grid_deltas(longitude, latitude, geod=None):
             'that are not one dimensional.'
         )
 
+    # Use nominal spacing on both axes. The map factors already account for the
+    # variation of the meridional radius of curvature with latitude.
     dx = units.Quantity(geod.a * np.diff(longitude).m_as('radian'), 'meter')
-    lat = latitude.m_as('degree')
-    lon_meridian_diff = np.zeros(len(lat) - 1, dtype=lat.dtype)
-    forward_az, _, dy = geod.inv(lon_meridian_diff, lat[:-1], lon_meridian_diff, lat[1:],
-                                 radians=False)
-    dy[(forward_az < -90.) | (forward_az > 90.)] *= -1
-    dy = units.Quantity(dy, 'meter')
+    dy = units.Quantity(geod.a * np.diff(latitude.astype(float)).m_as('radian'), 'meter')
 
     return dx, dy
 

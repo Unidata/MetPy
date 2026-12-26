@@ -177,9 +177,11 @@ def geog_data(request):
     lats = numpy.array([45, 55, 65]) * metpy.units.units.degree
     lon_arr, lat_arr = numpy.meshgrid(lons.m_as('degree'), lats.m_as('degree'))
     factors = proj.get_factors(lon_arr, lat_arr)
+    # The nominal grid uses the semi-major axis as the radius in both directions.
+    sphere = pyproj.Geod(a=crs.get_geod().a)
 
     return (crs, lons, lats, arr, arr, factors.parallel_scale, factors.meridional_scale,
             metpy.calc.lat_lon_grid_deltas(lons.m, numpy.zeros_like(lons.m),
-                                           geod=crs.get_geod())[0][0],
+                                           geod=sphere)[0][0],
             metpy.calc.lat_lon_grid_deltas(numpy.zeros_like(lats.m), lats.m,
-                                           geod=crs.get_geod())[1][:, 0])
+                                           geod=sphere)[1][:, 0])

@@ -121,11 +121,27 @@ def test_vorticity_positional_grid_args_failure():
 def test_vorticity_xarray(basic_dataset):
     """Test vorticity calculation using xarray support."""
     d = vorticity(basic_dataset.u, basic_dataset.v)
-    truth = np.array([[2.03538383e-5, 3.02085059e-5, 9.64086237e-5],
-                      [2.48885712e-5, 8.32454044e-6, 4.33065628e-6],
-                      [-4.46930721e-5, -3.87823454e-5, -6.92512555e-5]]) / units.sec
+    truth = np.array([[2.02319884e-5, 3.00858922e-5, 9.60760940e-5],
+                      [2.48604037e-5, 8.29560998e-6, 4.21161233e-6],
+                      [-4.45257252e-5, -3.86157632e-5, -6.89249941e-5]]) / units.sec
     truth = xr.DataArray(truth, coords=basic_dataset.coords)
-    assert_array_almost_equal(d, truth)
+    assert_array_almost_equal(d, truth, 12)
+
+
+def test_vorticity_equator_ellipsoid():
+    """Apply the WGS84 meridional scale just once on a descending latitude grid."""
+    lat = xr.DataArray([1., 0., -1.], attrs={'units': 'degrees_north'})
+    lon = xr.DataArray([0., 1., 2.], attrs={'units': 'degrees_east'})
+    wind = np.broadcast_to(lat.values[:, None], (3, 3)) * units('m/s')
+    u = xr.DataArray(wind, coords=(lat, lon), dims=('lat', 'lon')).metpy.assign_crs(
+        grid_mapping_name='latitude_longitude', semi_major_axis=6378137.,
+        inverse_flattening=298.257223563)
+    vort = vorticity(u, 0 * u)
+
+    # At the equator u vanishes and du/dy is 1 m/s per degree of latitude.
+    radius = 6378137. * (1 - 1 / 298.257223563)**2
+    expected = -1 / (radius * np.deg2rad(1.)) / units.second
+    assert_array_almost_equal(vort[1].metpy.unit_array, expected, 12)
 
 
 def test_vorticity_grid_pole():
@@ -233,11 +249,11 @@ def test_divergence_positional_grid_args_failure():
 def test_divergence_xarray(basic_dataset):
     """Test divergence calculation using xarray support."""
     d = divergence(basic_dataset.u, basic_dataset.v)
-    truth = np.array([[-4.361528313e-5, 3.593794959e-5, -9.728275045e-5],
-                      [-1.672604193e-5, 9.158127775e-6, -4.223658565e-5],
-                      [3.011996772e-5, -3.745237046e-5, 9.570189256e-5]]) / units.sec
+    truth = np.array([[-4.41629076e-5, 3.55816710e-5, -9.80218721e-5],
+                      [-1.69111789e-5, 8.58914270e-6, -4.22262240e-5],
+                      [2.99053540e-5, -3.76443661e-5, 9.50610648e-5]]) / units.sec
     truth = xr.DataArray(truth, coords=basic_dataset.coords)
-    assert_array_almost_equal(d, truth, 4)
+    assert_array_almost_equal(d, truth, 12)
 
 
 @pytest.mark.parametrize('geog_data', ('+proj=lcc lat_1=25', '+proj=latlon', '+proj=stere'),
@@ -469,11 +485,11 @@ def test_advection_2d_asym():
 def test_advection_xarray(basic_dataset):
     """Test advection calculation using xarray support."""
     a = advection(basic_dataset.temperature, basic_dataset.u, basic_dataset.v)
-    truth = np.array([[-0.0001953019, -0.000135269, -0.000262247],
-                      [-4.51008510e-5, -0.000139840, -2.44370835e-6],
-                      [-2.11362160e-5, -2.29201236e-5, -3.70146905e-5]]) * units('K/sec')
+    truth = np.array([[-1.95314050e-4, -1.35276294e-4, -2.62261253e-4],
+                      [-4.50980803e-5, -1.39831560e-4, -2.44317193e-6],
+                      [-2.11440505e-5, -2.29274741e-5, -3.70374825e-5]]) * units('K/sec')
     truth = xr.DataArray(truth, coords=basic_dataset.coords)
-    assert_array_almost_equal(a, truth, 4)
+    assert_array_almost_equal(a, truth, 12)
 
 
 def test_geostrophic_wind():
