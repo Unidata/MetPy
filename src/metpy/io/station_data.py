@@ -125,6 +125,18 @@ def _read_airports_file(input_file=None):
 class StationLookup(Mapping):
     """Look up station information from multiple sources.
 
+    Look up a station by its identifier to read its metadata:
+
+    >>> from metpy.io import station_info
+    >>> station = station_info['KOUN']
+    >>> station.id
+    'KOUN'
+    >>> round(station.latitude, 2), round(station.longitude, 2)
+    (35.25, -97.47)
+
+    To look up coordinates for a column of station identifiers in an observations table,
+    use :func:`add_station_lat_lon`.
+
     This class follows the `Mapping` protocol with station ID as the key. This makes it
     possible to e.g. iterate over all locations and get all of a certain criteria:
 
@@ -181,6 +193,15 @@ def add_station_lat_lon(df, stn_var=None):
     -------
     `pandas.DataFrame` that contains original Dataframe now with the latitude and longitude
     values for each location found in :data:`!station_info`.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from metpy.io import add_station_lat_lon
+    >>> observations = pd.DataFrame({'stid': ['KOUN', 'KDEN']})
+    >>> located = add_station_lat_lon(observations, 'stid')
+    >>> located['latitude'].round(2).tolist()
+    [35.25, 39.85]
     """
 
     def key_finder(df):
