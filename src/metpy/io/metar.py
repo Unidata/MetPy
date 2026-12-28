@@ -44,12 +44,16 @@ col_units = {'station_id': None,
              'current_wx2': None,
              'current_wx3': None,
              'low_cloud_type': None,
+             'low_cloud_modifier': None,
              'low_cloud_level': 'feet',
              'medium_cloud_type': None,
+             'medium_cloud_modifier': None,
              'medium_cloud_level': 'feet',
              'high_cloud_type': None,
+             'high_cloud_modifier': None,
              'high_cloud_level': 'feet',
              'highest_cloud_type': None,
+             'highest_cloud_modifier': None,
              'highest_cloud_level:': None,
              'cloud_coverage': None,
              'air_temperature': 'degC',
@@ -162,6 +166,12 @@ def parse_metar(metar_text, year, month, station_metadata=station_info):
     * 'remarks': Remarks (unparsed) in the report
 
     """
+    report, _ = _parse_metar(metar_text, year, month, station_metadata)
+    return report
+
+
+def _parse_metar(metar_text, year, month, station_metadata):
+    """Decode the report and its cloud modifiers without changing the Metar tuple."""
     from ..plots.wx_symbols import wx_code_to_numeric
 
     # Decode the data using the parser (built using Canopy) the parser utilizes a grammar
@@ -277,14 +287,20 @@ def parse_metar(metar_text, year, month, station_metadata=station_info):
     # Set the sky conditions
     skyc = [np.nan] * 4
     skylev = [np.nan] * 4
+    modifiers = [np.nan] * 4
     if tree.skyc.text[1:3] == 'VV':
         skyc[0] = 'VV'
         level = tree.skyc.text.strip()[2:5]
         skylev[0] = np.nan if not level or '/' in level else 100 * int(level)
     else:
-        for ind, part in enumerate(tree.skyc.text.strip().split(maxsplit=3)):
+        for ind, part in enumerate(tree.skyc.text.split()[:4]):
+            for suffix in ('TCU', 'CB'):
+                if part.endswith(suffix):
+                    modifiers[ind] = suffix
+                    part = part.removesuffix(suffix)
+                    break
             cover = part[:3]
-            level = part[3:6]  # Strips off any ending text like in FEW017CB
+            level = part[3:6]
             if '/' not in cover:
                 skyc[ind] = cover
             if level and '/' not in level:
@@ -337,7 +353,7 @@ def parse_metar(metar_text, year, month, station_metadata=station_info):
                  visibility, current_wx[0], current_wx[1], current_wx[2], skyc[0], skylev[0],
                  skyc[1], skylev[1], skyc[2], skylev[2], skyc[3], skylev[3], cloudcover, temp,
                  dewp, altim, current_wx_symbol[0], current_wx_symbol[1], current_wx_symbol[2],
-                 remarks)
+                 remarks), modifiers
 
 
 @exporter.export
@@ -412,6 +428,9 @@ def _metars_to_dataframe(metar_iter, *, year=None, month=None):
     * 'high_cloud_level': Height of high-level sky cover, measured in feet
     * 'highest_cloud_type': Highest-level Sky cover (ex. CLR)
     * 'highest_cloud_level:': Height of highest-level sky cover, measured in feet
+    * 'low_cloud_modifier', 'medium_cloud_modifier', 'high_cloud_modifier',
+      'highest_cloud_modifier': Cumulonimbus (CB) or towering cumulus (TCU) for the
+      corresponding layer, or NaN if no modifier was reported
     * 'cloud_coverage': Cloud cover measured in oktas, taken from maximum of sky cover values
     * 'air_temperature': Temperature, measured in degrees Celsius
     * 'dew_point_temperature': Dew point, measured in degrees Celsius
@@ -441,11 +460,12 @@ def _metars_to_dataframe(metar_iter, *, year=None, month=None):
     metars = []
     for metar in metar_iter:
         with contextlib.suppress(ParseError):
-            # Parse the string of text and assign to values within the named tuple
-            metars.append(parse_metar(metar, year=year, month=month))
+            report, modifiers = _parse_metar(metar, year, month, station_info)
+            metars.append((*report, *modifiers))
 
-    # Take the list of Metar objects and turn it into a DataFrame with appropriate columns
-    df = pd.DataFrame(metars)
+    columns = (*Metar._fields, 'low_cloud_modifier', 'medium_cloud_modifier',
+               'high_cloud_modifier', 'highest_cloud_modifier')
+    df = pd.DataFrame(metars, columns=columns)
     df = df.set_index('station_id', drop=False)
     df = df.rename(columns={'skyc1': 'low_cloud_type', 'skylev1': 'low_cloud_level',
                             'skyc2': 'medium_cloud_type', 'skylev2': 'medium_cloud_level',
