@@ -408,3 +408,23 @@ def test_metar_units_in_place():
 
     df = parse_metar_to_dataframe('KDEN 012153Z 09010KT 10SM FEW060 BKN110 BKN220 27/13 A3010')
     assert df.units['air_temperature'] == 'degC'
+
+
+def test_convective_cloud_layers():
+    """Keep cloud suffixes with their layers without changing cover or height."""
+    df = parse_metar_to_dataframe('KEWR 252303Z 18008KT 10SM -TSRA SCT060CB SCT080 '
+                                  'BKN100TCU OVC200 17/13 A2948 RMK OCNL LTGIC CB')
+    assert df.loc['KEWR', 'low_cloud_type'] == 'SCT'
+    assert df.loc['KEWR', 'low_cloud_level'] == 6000
+    assert df.loc['KEWR', 'low_cloud_modifier'] == 'CB'
+    assert df.medium_cloud_modifier.isna().all()
+    assert df.loc['KEWR', 'high_cloud_modifier'] == 'TCU'
+    assert df.highest_cloud_modifier.isna().all()
+    assert df.loc['KEWR', 'cloud_coverage'] == 8
+
+
+def test_cloud_modifier_missing_height():
+    """A layer with no height can still report cumulonimbus."""
+    df = parse_metar_to_dataframe('KEWR 252303Z 18008KT 10SM FEW010 ///CB 17/13 A2948')
+    assert df.medium_cloud_level.isna().all()
+    assert df.loc['KEWR', 'medium_cloud_modifier'] == 'CB'
