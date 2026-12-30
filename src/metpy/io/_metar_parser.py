@@ -165,19 +165,20 @@ class Grammar(object):
     REGEX_47 = re.compile('^[\\d]')
     REGEX_48 = re.compile('^[\\d]')
     REGEX_49 = re.compile('^[UDN]')
-    REGEX_50 = re.compile('^[-+]')
-    REGEX_51 = re.compile('^[\\d]')
-    REGEX_52 = re.compile('^[M]')
-    REGEX_53 = re.compile('^[\\d]')
+    REGEX_50 = re.compile('^[0-9A-Z]')
+    REGEX_51 = re.compile('^[-+]')
+    REGEX_52 = re.compile('^[\\d]')
+    REGEX_53 = re.compile('^[M]')
     REGEX_54 = re.compile('^[\\d]')
-    REGEX_55 = re.compile('^[M]')
-    REGEX_56 = re.compile('^[\\d]')
+    REGEX_55 = re.compile('^[\\d]')
+    REGEX_56 = re.compile('^[M]')
     REGEX_57 = re.compile('^[\\d]')
-    REGEX_58 = re.compile('^["Q" / "A"]')
-    REGEX_59 = re.compile('^[\\d]')
+    REGEX_58 = re.compile('^[\\d]')
+    REGEX_59 = re.compile('^["Q" / "A"]')
     REGEX_60 = re.compile('^[\\d]')
     REGEX_61 = re.compile('^[\\d]')
     REGEX_62 = re.compile('^[\\d]')
+    REGEX_63 = re.compile('^[\\d]')
 
     def _read_ob(self):
         address0, index0 = FAILURE, self._offset
@@ -2282,21 +2283,96 @@ class Grammar(object):
         if address1 is not FAILURE:
             elements0.append(address1)
             address2 = FAILURE
-            chunk0, max0 = None, self._offset + 2
+            index4 = self._offset
+            index5, elements1 = self._offset, []
+            address3 = FAILURE
+            chunk0, max0 = None, self._offset + 3
             if max0 <= self._input_size:
                 chunk0 = self._input[self._offset:max0]
-            if chunk0 == '//':
-                address2 = TreeNode(self._input[self._offset:self._offset + 2], self._offset, [])
-                self._offset = self._offset + 2
+            if chunk0 == '///':
+                address3 = TreeNode(self._input[self._offset:self._offset + 3], self._offset, [])
+                self._offset = self._offset + 3
             else:
-                address2 = FAILURE
+                address3 = FAILURE
                 if self._offset > self._failure:
                     self._failure = self._offset
                     self._expected = []
                 if self._offset == self._failure:
-                    self._expected.append(('METAR::curwx', '"//"'))
+                    self._expected.append(('METAR::curwx', '"///"'))
+            if address3 is not FAILURE:
+                elements1.append(address3)
+                address4 = FAILURE
+                index6 = self._offset
+                chunk1, max1 = None, self._offset + 1
+                if max1 <= self._input_size:
+                    chunk1 = self._input[self._offset:max1]
+                if chunk1 is not None and Grammar.REGEX_50.search(chunk1):
+                    address4 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
+                    self._offset = self._offset + 1
+                else:
+                    address4 = FAILURE
+                    if self._offset > self._failure:
+                        self._failure = self._offset
+                        self._expected = []
+                    if self._offset == self._failure:
+                        self._expected.append(('METAR::curwx', '[0-9A-Z]'))
+                if address4 is FAILURE:
+                    self._offset = index6
+                    chunk2, max2 = None, self._offset + 3
+                    if max2 <= self._input_size:
+                        chunk2 = self._input[self._offset:max2]
+                    if chunk2 == '///':
+                        address4 = TreeNode(self._input[self._offset:self._offset + 3], self._offset, [])
+                        self._offset = self._offset + 3
+                    else:
+                        address4 = FAILURE
+                        if self._offset > self._failure:
+                            self._failure = self._offset
+                            self._expected = []
+                        if self._offset == self._failure:
+                            self._expected.append(('METAR::curwx', '"///"'))
+                    if address4 is FAILURE:
+                        self._offset = index6
+                if address4 is not FAILURE:
+                    elements1.append(address4)
+                else:
+                    elements1 = None
+                    self._offset = index5
+            else:
+                elements1 = None
+                self._offset = index5
+            if elements1 is None:
+                address2 = FAILURE
+            else:
+                address2 = TreeNode(self._input[index5:self._offset], index5, elements1)
+                self._offset = self._offset
+            self._offset = index4
+            if address2 is FAILURE:
+                address2 = TreeNode(self._input[self._offset:self._offset], self._offset, [])
+                self._offset = self._offset
+            else:
+                address2 = FAILURE
             if address2 is not FAILURE:
                 elements0.append(address2)
+                address5 = FAILURE
+                chunk3, max3 = None, self._offset + 2
+                if max3 <= self._input_size:
+                    chunk3 = self._input[self._offset:max3]
+                if chunk3 == '//':
+                    address5 = TreeNode(self._input[self._offset:self._offset + 2], self._offset, [])
+                    self._offset = self._offset + 2
+                else:
+                    address5 = FAILURE
+                    if self._offset > self._failure:
+                        self._failure = self._offset
+                        self._expected = []
+                    if self._offset == self._failure:
+                        self._expected.append(('METAR::curwx', '"//"'))
+                if address5 is not FAILURE:
+                    elements0.append(address5)
+                else:
+                    elements0 = None
+                    self._offset = index3
             else:
                 elements0 = None
                 self._offset = index3
@@ -2310,68 +2386,68 @@ class Grammar(object):
             self._offset = self._offset
         if address0 is FAILURE:
             self._offset = index2
-            index4, elements1 = self._offset, []
-            address3 = FAILURE
-            address3 = self._read_sep()
-            if address3 is not FAILURE:
-                elements1.append(address3)
-                address4 = FAILURE
-                chunk1, max1 = None, self._offset + 3
-                if max1 <= self._input_size:
-                    chunk1 = self._input[self._offset:max1]
-                if chunk1 == 'NSW':
-                    address4 = TreeNode(self._input[self._offset:self._offset + 3], self._offset, [])
+            index7, elements2 = self._offset, []
+            address6 = FAILURE
+            address6 = self._read_sep()
+            if address6 is not FAILURE:
+                elements2.append(address6)
+                address7 = FAILURE
+                chunk4, max4 = None, self._offset + 3
+                if max4 <= self._input_size:
+                    chunk4 = self._input[self._offset:max4]
+                if chunk4 == 'NSW':
+                    address7 = TreeNode(self._input[self._offset:self._offset + 3], self._offset, [])
                     self._offset = self._offset + 3
                 else:
-                    address4 = FAILURE
+                    address7 = FAILURE
                     if self._offset > self._failure:
                         self._failure = self._offset
                         self._expected = []
                     if self._offset == self._failure:
                         self._expected.append(('METAR::curwx', '"NSW"'))
-                if address4 is not FAILURE:
-                    elements1.append(address4)
+                if address7 is not FAILURE:
+                    elements2.append(address7)
                 else:
-                    elements1 = None
-                    self._offset = index4
+                    elements2 = None
+                    self._offset = index7
             else:
-                elements1 = None
-                self._offset = index4
-            if elements1 is None:
+                elements2 = None
+                self._offset = index7
+            if elements2 is None:
                 address0 = FAILURE
             else:
-                address0 = TreeNode10(self._input[index4:self._offset], index4, elements1)
+                address0 = TreeNode10(self._input[index7:self._offset], index7, elements2)
                 self._offset = self._offset
             if address0 is FAILURE:
                 self._offset = index2
-                index5, elements2, address5 = self._offset, [], None
+                index8, elements3, address8 = self._offset, [], None
                 while True:
-                    index6, elements3 = self._offset, []
-                    address6 = FAILURE
-                    address6 = self._read_sep()
-                    if address6 is not FAILURE:
-                        elements3.append(address6)
-                        address7 = FAILURE
-                        address7 = self._read_wx()
-                        if address7 is not FAILURE:
-                            elements3.append(address7)
+                    index9, elements4 = self._offset, []
+                    address9 = FAILURE
+                    address9 = self._read_sep()
+                    if address9 is not FAILURE:
+                        elements4.append(address9)
+                        address10 = FAILURE
+                        address10 = self._read_wx()
+                        if address10 is not FAILURE:
+                            elements4.append(address10)
                         else:
-                            elements3 = None
-                            self._offset = index6
+                            elements4 = None
+                            self._offset = index9
                     else:
-                        elements3 = None
-                        self._offset = index6
-                    if elements3 is None:
-                        address5 = FAILURE
+                        elements4 = None
+                        self._offset = index9
+                    if elements4 is None:
+                        address8 = FAILURE
                     else:
-                        address5 = TreeNode11(self._input[index6:self._offset], index6, elements3)
+                        address8 = TreeNode11(self._input[index9:self._offset], index9, elements4)
                         self._offset = self._offset
-                    if address5 is not FAILURE:
-                        elements2.append(address5)
+                    if address8 is not FAILURE:
+                        elements3.append(address8)
                     else:
                         break
-                if len(elements2) >= 0:
-                    address0 = TreeNode(self._input[index5:self._offset], index5, elements2)
+                if len(elements3) >= 0:
+                    address0 = TreeNode(self._input[index8:self._offset], index8, elements3)
                     self._offset = self._offset
                 else:
                     address0 = FAILURE
@@ -2397,7 +2473,7 @@ class Grammar(object):
         chunk0, max0 = None, self._offset + 1
         if max0 <= self._input_size:
             chunk0 = self._input[self._offset:max0]
-        if chunk0 is not None and Grammar.REGEX_50.search(chunk0):
+        if chunk0 is not None and Grammar.REGEX_51.search(chunk0):
             address2 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
             self._offset = self._offset + 1
         else:
@@ -3100,7 +3176,7 @@ class Grammar(object):
                 chunk6, max6 = None, self._offset + 1
                 if max6 <= self._input_size:
                     chunk6 = self._input[self._offset:max6]
-                if chunk6 is not None and Grammar.REGEX_51.search(chunk6):
+                if chunk6 is not None and Grammar.REGEX_52.search(chunk6):
                     address3 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                     self._offset = self._offset + 1
                 else:
@@ -3429,7 +3505,7 @@ class Grammar(object):
         chunk0, max0 = None, self._offset + 1
         if max0 <= self._input_size:
             chunk0 = self._input[self._offset:max0]
-        if chunk0 is not None and Grammar.REGEX_52.search(chunk0):
+        if chunk0 is not None and Grammar.REGEX_53.search(chunk0):
             address1 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
             self._offset = self._offset + 1
         else:
@@ -3449,7 +3525,7 @@ class Grammar(object):
             chunk1, max1 = None, self._offset + 1
             if max1 <= self._input_size:
                 chunk1 = self._input[self._offset:max1]
-            if chunk1 is not None and Grammar.REGEX_53.search(chunk1):
+            if chunk1 is not None and Grammar.REGEX_54.search(chunk1):
                 address2 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                 self._offset = self._offset + 1
             else:
@@ -3469,7 +3545,7 @@ class Grammar(object):
                 chunk2, max2 = None, self._offset + 1
                 if max2 <= self._input_size:
                     chunk2 = self._input[self._offset:max2]
-                if chunk2 is not None and Grammar.REGEX_54.search(chunk2):
+                if chunk2 is not None and Grammar.REGEX_55.search(chunk2):
                     address3 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                     self._offset = self._offset + 1
                 else:
@@ -3513,7 +3589,7 @@ class Grammar(object):
         chunk0, max0 = None, self._offset + 1
         if max0 <= self._input_size:
             chunk0 = self._input[self._offset:max0]
-        if chunk0 is not None and Grammar.REGEX_55.search(chunk0):
+        if chunk0 is not None and Grammar.REGEX_56.search(chunk0):
             address1 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
             self._offset = self._offset + 1
         else:
@@ -3533,7 +3609,7 @@ class Grammar(object):
             chunk1, max1 = None, self._offset + 1
             if max1 <= self._input_size:
                 chunk1 = self._input[self._offset:max1]
-            if chunk1 is not None and Grammar.REGEX_56.search(chunk1):
+            if chunk1 is not None and Grammar.REGEX_57.search(chunk1):
                 address2 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                 self._offset = self._offset + 1
             else:
@@ -3553,7 +3629,7 @@ class Grammar(object):
                 chunk2, max2 = None, self._offset + 1
                 if max2 <= self._input_size:
                     chunk2 = self._input[self._offset:max2]
-                if chunk2 is not None and Grammar.REGEX_57.search(chunk2):
+                if chunk2 is not None and Grammar.REGEX_58.search(chunk2):
                     address3 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                     self._offset = self._offset + 1
                 else:
@@ -3605,7 +3681,7 @@ class Grammar(object):
             chunk0, max0 = None, self._offset + 1
             if max0 <= self._input_size:
                 chunk0 = self._input[self._offset:max0]
-            if chunk0 is not None and Grammar.REGEX_58.search(chunk0):
+            if chunk0 is not None and Grammar.REGEX_59.search(chunk0):
                 address2 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                 self._offset = self._offset + 1
             else:
@@ -3621,7 +3697,7 @@ class Grammar(object):
                 chunk1, max1 = None, self._offset + 1
                 if max1 <= self._input_size:
                     chunk1 = self._input[self._offset:max1]
-                if chunk1 is not None and Grammar.REGEX_59.search(chunk1):
+                if chunk1 is not None and Grammar.REGEX_60.search(chunk1):
                     address3 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                     self._offset = self._offset + 1
                 else:
@@ -3637,7 +3713,7 @@ class Grammar(object):
                     chunk2, max2 = None, self._offset + 1
                     if max2 <= self._input_size:
                         chunk2 = self._input[self._offset:max2]
-                    if chunk2 is not None and Grammar.REGEX_60.search(chunk2):
+                    if chunk2 is not None and Grammar.REGEX_61.search(chunk2):
                         address4 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                         self._offset = self._offset + 1
                     else:
@@ -3653,7 +3729,7 @@ class Grammar(object):
                         chunk3, max3 = None, self._offset + 1
                         if max3 <= self._input_size:
                             chunk3 = self._input[self._offset:max3]
-                        if chunk3 is not None and Grammar.REGEX_61.search(chunk3):
+                        if chunk3 is not None and Grammar.REGEX_62.search(chunk3):
                             address5 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                             self._offset = self._offset + 1
                         else:
@@ -3669,7 +3745,7 @@ class Grammar(object):
                             chunk4, max4 = None, self._offset + 1
                             if max4 <= self._input_size:
                                 chunk4 = self._input[self._offset:max4]
-                            if chunk4 is not None and Grammar.REGEX_62.search(chunk4):
+                            if chunk4 is not None and Grammar.REGEX_63.search(chunk4):
                                 address6 = TreeNode(self._input[self._offset:self._offset + 1], self._offset, [])
                                 self._offset = self._offset + 1
                             else:

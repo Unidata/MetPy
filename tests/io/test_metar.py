@@ -208,6 +208,16 @@ def test_metar_parser(metar, truth):
     assert parse_metar(metar, 2017, 5) == truth
 
 
+@pytest.mark.parametrize('sky', ['//////', '///002', '///TCU'])
+def test_missing_sky_cover_keeps_later_fields(sky):
+    """Test that sky cover starting with slashes is not parsed as missing weather."""
+    df = parse_metar_to_dataframe(f'METAR LFMC 011200Z AUTO 10007KT 050V150 9999 {sky} 35/18 '
+                                  'Q1016=', year=2019, month=7)
+    assert df.iloc[0].air_temperature == 35
+    assert df.iloc[0].dew_point_temperature == 18
+    assert_almost_equal(df.iloc[0].altimeter, 30.00, 2)
+
+
 def test_date_time_given():
     """Test for when date_time is given."""
     df = parse_metar_to_dataframe('K6B0 261200Z AUTO 00000KT 10SM CLR 20/M17 A3002 RMK AO2 '
@@ -269,14 +279,14 @@ def test_parse_file():
     assert counts.highest_cloud_type == 37
     assert counts.highest_cloud_level == 37
     assert counts.cloud_coverage == 8980
-    assert counts.air_temperature == 8779
-    assert counts.dew_point_temperature == 8740
-    assert counts.altimeter == 8458
+    assert counts.air_temperature == 8785
+    assert counts.dew_point_temperature == 8746
+    assert counts.altimeter == 8464
     assert counts.remarks == 8980
     assert (df.current_wx1_symbol != 0).sum() == counts.current_wx1
     assert (df.current_wx2_symbol != 0).sum() == counts.current_wx2
     assert (df.current_wx3_symbol != 0).sum() == counts.current_wx3
-    assert counts.air_pressure_at_sea_level == 8378
+    assert counts.air_pressure_at_sea_level == 8384
     assert counts.eastward_wind == 8577
     assert counts.northward_wind == 8577
 
@@ -332,14 +342,14 @@ def test_parse_file_bad_encoding():
     assert counts.highest_cloud_type == 40
     assert counts.highest_cloud_level == 40
     assert counts.cloud_coverage == 8802
-    assert counts.air_temperature == 8597
-    assert counts.dew_point_temperature == 8536
-    assert counts.altimeter == 8252
+    assert counts.air_temperature == 8605
+    assert counts.dew_point_temperature == 8544
+    assert counts.altimeter == 8260
     assert counts.remarks == 8802
     assert (df.current_wx1_symbol != 0).sum() == counts.current_wx1
     assert (df.current_wx2_symbol != 0).sum() == counts.current_wx2
     assert (df.current_wx3_symbol != 0).sum() == counts.current_wx3
-    assert counts.air_pressure_at_sea_level == 8207
+    assert counts.air_pressure_at_sea_level == 8215
     assert counts.eastward_wind == 8377
     assert counts.northward_wind == 8377
 
