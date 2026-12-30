@@ -1888,23 +1888,6 @@ def saturation_mixing_ratio(total_press, temperature, *, phase='liquid'):
 def equivalent_potential_temperature(pressure, temperature, dewpoint):
     r"""Calculate equivalent potential temperature.
 
-    This calculation must be given an air parcel's pressure, temperature, and dewpoint.
-    The implementation uses the formula outlined in [Bolton1980]_:
-
-    First, the LCL temperature is calculated:
-
-    .. math:: T_{L}=\frac{1}{\frac{1}{T_{D}-56}+\frac{ln(T_{K}/T_{D})}{800}}+56
-
-    Which is then used to calculate the potential temperature at the LCL:
-
-    .. math:: \theta_{DL}=T_{K}\left(\frac{1000}{p-e}\right)^k
-              \left(\frac{T_{K}}{T_{L}}\right)^{.28r}
-
-    Both of these are used to calculate the final equivalent potential temperature:
-
-    .. math:: \theta_{E}=\theta_{DL}\exp\left[\left(\frac{3036.}{T_{L}}
-                                              -1.78\right)*r(1+.448r)\right]
-
     Parameters
     ----------
     pressure: `pint.Quantity`
@@ -1930,9 +1913,28 @@ def equivalent_potential_temperature(pressure, temperature, dewpoint):
 
     Notes
     -----
-    [Bolton1980]_ formula for Theta-e is used, since according to
-    [DaviesJones2009]_ it is the most accurate non-iterative formulation
-    available.
+    The [Bolton1980]_ formula for :math:`\theta_E` is used because [DaviesJones2009]_
+    identified it as the most accurate non-iterative formulation available.
+
+    In the equations below, :math:`T_K`, :math:`T_D`, and :math:`T_L` are the parcel
+    temperature, dewpoint, and lifting condensation level (LCL) temperature in kelvin.
+    Total pressure :math:`p` and water vapor pressure :math:`e` are in hPa,
+    :math:`r` is the water vapor mixing ratio in kg/kg, and :math:`k` is the ratio
+    of the dry air gas constant to the specific heat of dry air at constant pressure.
+
+    First, calculate the LCL temperature:
+
+    .. math:: T_{L}=\frac{1}{\frac{1}{T_{D}-56}+\frac{ln(T_{K}/T_{D})}{800}}+56
+
+    Then calculate the potential temperature at the LCL, :math:`\theta_{DL}`:
+
+    .. math:: \theta_{DL}=T_{K}\left(\frac{1000}{p-e}\right)^k
+              \left(\frac{T_{K}}{T_{L}}\right)^{.28r}
+
+    Finally, calculate the equivalent potential temperature, :math:`\theta_E`:
+
+    .. math:: \theta_{E}=\theta_{DL}\exp\left[\left(\frac{3036.}{T_{L}}
+                                              -1.78\right)*r(1+.448r)\right]
 
     """
     t = temperature.to('kelvin').magnitude
@@ -1950,37 +1952,6 @@ def equivalent_potential_temperature(pressure, temperature, dewpoint):
 @check_units('[pressure]', '[temperature]')
 def saturation_equivalent_potential_temperature(pressure, temperature):
     r"""Calculate saturation equivalent potential temperature.
-
-    This calculation must be given an air parcel's pressure and temperature.
-    The implementation uses the formula outlined in [Bolton1980]_ for the
-    equivalent potential temperature, and assumes a saturated process.
-
-    First, because we assume a saturated process, the temperature at the LCL is
-    equivalent to the current temperature. Therefore the following equation.
-
-    .. math:: T_{L}=\frac{1}{\frac{1}{T_{D}-56}+\frac{ln(T_{K}/T_{D})}{800}}+56
-
-    reduces to:
-
-    .. math:: T_{L} = T_{K}
-
-    Then the potential temperature at the temperature/LCL is calculated:
-
-    .. math:: \theta_{DL}=T_{K}\left(\frac{1000}{p-e}\right)^k
-              \left(\frac{T_{K}}{T_{L}}\right)^{.28r}
-
-    However, because:
-
-    .. math:: T_{L} = T_{K}
-
-    it follows that:
-
-    .. math:: \theta_{DL}=T_{K}\left(\frac{1000}{p-e}\right)^k
-
-    Both of these are used to calculate the final equivalent potential temperature:
-
-    .. math:: \theta_{E}=\theta_{DL}\exp\left[\left(\frac{3036.}{T_{K}}
-                                              -1.78\right)*r(1+.448r)\right]
 
     Parameters
     ----------
@@ -2004,9 +1975,41 @@ def saturation_equivalent_potential_temperature(pressure, temperature):
 
     Notes
     -----
-    [Bolton1980]_ formula for Theta-e is used (for saturated case), since according to
-    [DaviesJones2009]_ it is the most accurate non-iterative formulation
-    available.
+    The [Bolton1980]_ formula for :math:`\theta_E` is used because [DaviesJones2009]_
+    identified it as the most accurate non-iterative formulation available.
+
+    In the equations below, :math:`T_K`, :math:`T_D`, and :math:`T_L` are the parcel
+    temperature, dewpoint, and lifting condensation level (LCL) temperature in kelvin.
+    Total pressure :math:`p` and water vapor pressure :math:`e` are in hPa,
+    :math:`r` is the water vapor mixing ratio in kg/kg, and :math:`k` is the ratio
+    of the dry air gas constant to the specific heat of dry air at constant pressure.
+
+    For a saturated parcel, :math:`T_D = T_K`, :math:`e` is the saturation vapor
+    pressure, and :math:`r` is the saturation mixing ratio. The LCL temperature
+
+    .. math:: T_{L}=\frac{1}{\frac{1}{T_{D}-56}+\frac{ln(T_{K}/T_{D})}{800}}+56
+
+    reduces to:
+
+    .. math:: T_{L} = T_{K}
+
+    The potential temperature at the LCL, :math:`\theta_{DL}`, is given by:
+
+    .. math:: \theta_{DL}=T_{K}\left(\frac{1000}{p-e}\right)^k
+              \left(\frac{T_{K}}{T_{L}}\right)^{.28r}
+
+    Since:
+
+    .. math:: T_{L} = T_{K}
+
+    it follows that:
+
+    .. math:: \theta_{DL}=T_{K}\left(\frac{1000}{p-e}\right)^k
+
+    Finally, calculate the equivalent potential temperature, :math:`\theta_E`:
+
+    .. math:: \theta_{E}=\theta_{DL}\exp\left[\left(\frac{3036.}{T_{K}}
+                                              -1.78\right)*r(1+.448r)\right]
 
     """
     t = temperature.to('kelvin').magnitude
@@ -2029,19 +2032,6 @@ def saturation_equivalent_potential_temperature(pressure, temperature):
 def wet_bulb_potential_temperature(pressure, temperature, dewpoint):
     r"""Calculate wet-bulb potential temperature.
 
-    This calculation must be given an air parcel's pressure, temperature, and dewpoint.
-    The implementation uses the formula outlined in [DaviesJones2008]_.
-    First, theta-e is calculated
-    then use the formula from [DaviesJones2008]_
-
-    .. math:: \theta_w = \theta_e -
-        exp(\frac{a_0 + a_1 x + a_2 x^2 + a_3 x^3 + a_4 x^4}
-            {1 + b_1 x + b_2 x^2 + b_3 x^3 + b_4 x^4})
-
-    where :math:`x = \theta_e / 273.15 K`.
-
-    When :math:`\theta_e <= 173.15 K` then :math:`\theta_w = \theta_e`.
-
     Parameters
     ----------
     pressure: `pint.Quantity`
@@ -2057,6 +2047,23 @@ def wet_bulb_potential_temperature(pressure, temperature, dewpoint):
     -------
     `pint.Quantity`
         wet-bulb potential temperature of the parcel
+
+    Notes
+    -----
+    First, calculate the equivalent potential temperature :math:`\theta_e` using
+    `equivalent_potential_temperature`.
+    For :math:`\theta_e > 173.15\,\mathrm{K}`, calculate the wet-bulb potential
+    temperature :math:`\theta_w` using [DaviesJones2008]_:
+
+    .. math:: \theta_w = \theta_e -
+        exp(\frac{a_0 + a_1 x + a_2 x^2 + a_3 x^3 + a_4 x^4}
+            {1 + b_1 x + b_2 x^2 + b_3 x^3 + b_4 x^4})
+
+    Here, :math:`x = \theta_e / (273.15\,\mathrm{K})`, and :math:`a_0` through
+    :math:`a_4` and :math:`b_1` through :math:`b_4` are the polynomial coefficients
+    from [DaviesJones2008]_. Both temperatures are expressed in kelvin.
+
+    When :math:`\theta_e \le 173.15\,\mathrm{K}`, :math:`\theta_w = \theta_e`.
 
     """
     theta_e = equivalent_potential_temperature(pressure, temperature, dewpoint)
