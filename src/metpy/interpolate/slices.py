@@ -107,32 +107,42 @@ def geodesic(crs, start, end, steps):
 
 
 @exporter.export
-def cross_section(data, start, end, steps=100, interp_type='linear'):
+def cross_section(data, start, end, steps=None, interp_type='linear', path_type='geodesic'):
     r"""Obtain an interpolated cross-sectional slice through gridded data.
 
     Utilizing the interpolation functionality in xarray, this function takes a vertical
-    cross-sectional slice along a geodesic through the given data on a regular grid, which is
-    given as an `xarray.DataArray` so that we can utilize its coordinate and projection
-    metadata.
+    cross-sectional slice along either a geodesic or a straight line in the data's
+    projection x/y coordinates through the given data on a regular grid, which is given as
+    an `xarray.DataArray` so that we can utilize its coordinate and projection metadata.
 
     Parameters
     ----------
     data: `xarray.DataArray` or `xarray.Dataset`
         Three- (or higher) dimensional field(s) to interpolate. The DataArray (or each
         DataArray in the Dataset) must have been parsed by MetPy and include both an x and
-        y coordinate dimension and the added `crs` coordinate.
+        y coordinate dimension. When ``path_type='geodesic'``, the added `crs` coordinate
+        is also required.
     start: (2, ) array-like
-        A latitude-longitude pair designating the start point of the cross section (units are
-        degrees north and degrees east).
+        A pair designating the start point of the cross section. For
+        ``path_type='geodesic'`` (the default), this is a latitude-longitude pair (units
+        are degrees north and degrees east). For ``path_type='linear'``, this is an x-y
+        pair in the same coordinates and units as the data's x and y coordinates (i.e.,
+        matching the values of ``data.metpy.x`` and ``data.metpy.y``).
     end: (2, ) array-like
-        A latitude-longitude pair designating the end point of the cross section (units are
-        degrees north and degrees east).
+        A pair designating the end point of the cross section, using the same convention
+        as ``start`` for the chosen ``path_type``.
     steps: int, optional
-        The number of points along the geodesic between the start and the end point
-        (including the end points) to use in the cross section. Defaults to 100.
+        The number of points along the path between the start and the end point
+        (including the end points) to use in the cross section. For
+        ``path_type='geodesic'``, defaults to 100. For ``path_type='linear'``, defaults
+        to the maximum of the number of x and y coordinate values spanned by the path.
     interp_type: str, optional
         The interpolation method, either 'linear' or 'nearest' (see
         `xarray.DataArray.interp()` for details). Defaults to 'linear'.
+    path_type: str, optional
+        The type of path to construct through the data, either 'geodesic' to follow a
+        geodesic between latitude-longitude start and end points, or 'linear' to follow a
+        straight line in the projection x/y coordinates. Defaults to 'geodesic'.
 
     Returns
     -------
@@ -144,32 +154,99 @@ def cross_section(data, start, end, steps=100, interp_type='linear'):
     interpolate_to_slice, geodesic
 
     """
+    if path_type not in ('geodesic', 'linear'):
+        raise ValueError(f"Invalid path_type '{path_type}'. Valid options are 'geodesic' "
+                         "and 'linear'.")
+
     if isinstance(data, xr.Dataset):
         # Recursively apply to dataset
         return data.map(cross_section, True, (start, end), steps=steps,
-                        interp_type=interp_type)
+                        interp_type=interp_type, path_type=path_type)
     elif data.ndim == 0:
         # This has no dimensions, so it is likely a projection variable. In any case, there
         # are no data here to take the cross section with. Therefore, do nothing.
         return data
     else:
 
-        # Get the projection and coordinates
+        # Get the coordinates
         try:
-            crs_data = data.metpy.pyproj_crs
             x = data.metpy.x
+            y = data.metpy.y
         except AttributeError:
             raise ValueError('Data missing required coordinate information. Verify that '
                              'your data have been parsed by MetPy with proper x and y '
-                             'dimension coordinates and added crs coordinate of the '
-                             'correct projection for each variable.') from None
+                             'dimension coordinates'
+                             + (' and added crs coordinate of the correct projection for '
+                                'each variable.' if path_type == 'geodesic' else '.')
+                             ) from None
 
-        # Get the geodesic
-        points_cross = geodesic(crs_data, start, end, steps)
+        if path_type == 'linear':
+            points_cross = _linear_path(x, y, start, end, steps)
+        else:
+            # Get the projection
+            try:
+                crs_data = data.metpy.pyproj_crs
+            except AttributeError:
+                raise ValueError('Data missing required coordinate information. Verify '
+                                 'that your data have been parsed by MetPy with proper x '
+                                 'and y dimension coordinates and added crs coordinate '
+                                 'of the correct projection for each variable.') from None
 
-        # Patch points_cross to match given longitude range, whether [0, 360) or (-180,  180]
-        if check_axis(x, 'longitude') and (x > 180).any():
-            points_cross[points_cross[:, 0] < 0, 0] += 360.
+            # Get the geodesic
+            if steps is None:
+                steps = 100
+            points_cross = geodesic(crs_data, start, end, steps)
+
+            # Patch points_cross to match the longitude range, whether [0, 360) or (-180, 180]
+            if check_axis(x, 'longitude') and (x > 180).any():
+                points_cross[points_cross[:, 0] < 0, 0] += 360.
 
         # Return the interpolated data
         return interpolate_to_slice(data, points_cross, interp_type=interp_type)
+
+
+def _linear_path(x, y, start, end, steps):
+    """Construct a straight path through projection x/y coordinates.
+
+    Parameters
+    ----------
+    x: `xarray.DataArray`
+        The x coordinate variable of the data.
+    y: `xarray.DataArray`
+        The y coordinate variable of the data.
+    start: (2, ) array-like
+        The (x, y) start point of the path, in the coordinates of ``x`` and ``y``.
+    end: (2, ) array-like
+        The (x, y) end point of the path, in the coordinates of ``x`` and ``y``.
+    steps: int or None
+        The number of points along the path. If None, the maximum of the number of x and y
+        coordinate values spanned by the path is used.
+
+    Returns
+    -------
+    `numpy.ndarray`
+        The (steps, 2) array of x, y points along the path.
+
+    """
+    start = np.asarray(start, dtype=float)
+    end = np.asarray(end, dtype=float)
+    if start.shape != (2,) or end.shape != (2,):
+        raise ValueError('start and end must each be a two-element (x, y) pair when '
+                         "using path_type='linear'.")
+
+    if steps is None:
+        steps = max(_count_in_range(x.values, start[0], end[0]),
+                    _count_in_range(y.values, start[1], end[1]))
+        if steps < 1:
+            # Path spans no grid points, so fall back to the default number of steps
+            steps = 100
+
+    x_target = np.linspace(start[0], end[0], steps)
+    y_target = np.linspace(start[1], end[1], steps)
+    return np.stack([x_target, y_target], axis=1)
+
+
+def _count_in_range(values, start, end):
+    """Count coordinate values within the closed interval between start and end."""
+    low, high = min(start, end), max(start, end)
+    return int(np.count_nonzero((values >= low) & (values <= high)))
