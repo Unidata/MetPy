@@ -174,7 +174,7 @@ class Grammar(object):
     REGEX_56 = re.compile('^[M]')
     REGEX_57 = re.compile('^[\\d]')
     REGEX_58 = re.compile('^[\\d]')
-    REGEX_59 = re.compile('^["Q" / "A"]')
+    REGEX_59 = re.compile('^[QA]')
     REGEX_60 = re.compile('^[\\d]')
     REGEX_61 = re.compile('^[\\d]')
     REGEX_62 = re.compile('^[\\d]')
@@ -3690,7 +3690,7 @@ class Grammar(object):
                     self._failure = self._offset
                     self._expected = []
                 if self._offset == self._failure:
-                    self._expected.append(('METAR::altim', '["Q" / "A"]'))
+                    self._expected.append(('METAR::altim', '[QA]'))
             if address2 is not FAILURE:
                 elements0.append(address2)
                 address3 = FAILURE

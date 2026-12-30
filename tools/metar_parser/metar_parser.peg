@@ -20,6 +20,6 @@ cover    <- (("FEW" / "SCT" / "BKN" / "OVC" / "VV" / "///") ([\d]*)? ("TCU" / "C
 temp_dewp <- ((sep "//"? temp "/" dewp "//"?))?
 temp     <- (([M])?  [\d]? [\d]?)
 dewp     <- (([M])?  [\d]? [\d]?)
-altim    <- ((sep? ["Q" / "A"] [\d] [\d] [\d] [\d] "="?))?
+altim    <- ((sep? [QA] [\d] [\d] [\d] [\d] "="?))?
 remarks  <- ((sep? ("RMK" / ("NOSIG"*)) .*))?
 end      <- ((sep? "="))?
