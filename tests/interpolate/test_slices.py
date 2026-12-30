@@ -255,3 +255,184 @@ def test_cross_section_error_on_missing_coordinate(test_ds_lonlat):
 
     with pytest.raises(ValueError):
         cross_section(data_bad, start, end)
+
+
+@pytest.fixture()
+def test_ds_xy_no_crs():
+    """Return dataset on an x/y grid without a CRS coordinate."""
+    x = np.linspace(0, 2000, 5)
+    y = np.linspace(0, 1000, 6)
+    ds = xr.Dataset(
+        {
+            'field': (['y', 'x'], 2 * x[None, :] + 3 * y[:, None])
+        },
+        coords={
+            'x': xr.DataArray(x, name='x', dims=['x'], attrs={'units': 'm'}),
+            'y': xr.DataArray(y, name='y', dims=['y'], attrs={'units': 'm'})
+        }
+    )
+    return ds.metpy.parse_cf()
+
+
+def test_cross_section_linear_path(test_ds_xy):
+    """Test cross_section with a linear path through projection x/y coordinates."""
+    data = test_ds_xy['temperature']
+    start = (data['x'].values[0], data['y'].values[0])
+    end = (data['x'].values[-1], data['y'].values[-1])
+    data_cross = cross_section(data, start, end, steps=7, path_type='linear')
+
+    truth_x = np.linspace(start[0], end[0], 7)
+    truth_y = np.linspace(start[1], end[1], 7)
+    assert_array_almost_equal(data_cross['x'].values, truth_x)
+    assert_array_almost_equal(data_cross['y'].values, truth_y)
+
+    truth = interpolate_to_slice(data, np.stack([truth_x, truth_y], axis=1))
+    xr.testing.assert_allclose(data_cross, truth)
+
+
+def test_cross_section_linear_path_lonlat(test_ds_lonlat):
+    """Test a linear path on a longitude/latitude grid uses (x, y) = (lon, lat) pairs."""
+    data = test_ds_lonlat['temperature']
+    start, end = (255, 30), (275, 45)
+    data_cross = cross_section(data, start, end, steps=7, path_type='linear')
+
+    truth_x = np.linspace(start[0], end[0], 7)
+    truth_y = np.linspace(start[1], end[1], 7)
+    assert_array_almost_equal(data_cross['lon'].values, truth_x)
+    assert_array_almost_equal(data_cross['lat'].values, truth_y)
+
+    truth = interpolate_to_slice(data, np.stack([truth_x, truth_y], axis=1))
+    xr.testing.assert_allclose(data_cross, truth)
+
+
+def test_cross_section_linear_path_default_steps(test_ds_xy):
+    """Test that linear paths default to the maximum number of spanned x/y grid points."""
+    data = test_ds_xy['temperature']
+
+    # Full extent spans 7 x values and 6 y values, so 7 steps
+    start = (data['x'].values[0], data['y'].values[0])
+    end = (data['x'].values[-1], data['y'].values[-1])
+    data_cross = cross_section(data, start, end, path_type='linear')
+    assert data_cross.sizes['index'] == 7
+    assert_array_almost_equal(data_cross['x'].values, np.linspace(start[0], end[0], 7))
+    assert_array_almost_equal(data_cross['y'].values, np.linspace(start[1], end[1], 7))
+
+    # Limiting x to 4 grid points leaves y (6 points) as the maximum
+    start = (data['x'].values[0], data['y'].values[0])
+    end = (data['x'].values[3], data['y'].values[-1])
+    data_cross = cross_section(data, start, end, path_type='linear')
+    assert data_cross.sizes['index'] == 6
+
+
+@pytest.mark.parametrize('start, end, start_value, end_value', [
+    ((100, 100), (300, 300), 500, 1500),
+    ((300, 300), (100, 100), 1500, 500)
+])
+def test_cross_section_linear_path_default_steps_minimum_two(test_ds_xy_no_crs,
+                                                              start, end,
+                                                              start_value, end_value):
+    """Test that distinct endpoints get at least two samples when steps is omitted."""
+    data = test_ds_xy_no_crs['field']
+    data_cross = cross_section(data, start, end, path_type='linear')
+
+    # Both axes span at most one grid coordinate, so the inferred count must grow to 2
+    assert data_cross.sizes['index'] == 2
+    assert_array_almost_equal(data_cross['x'].values, [start[0], end[0]])
+    assert_array_almost_equal(data_cross['y'].values, [start[1], end[1]])
+    assert_array_almost_equal(data_cross.values, [start_value, end_value])
+
+
+@pytest.mark.parametrize('start, end, start_value, end_value', [
+    ((100, 50), (300, 150), 350, 1050),
+    ((300, 150), (100, 50), 1050, 350)
+])
+def test_cross_section_linear_path_default_steps_off_grid_fallback(test_ds_xy_no_crs,
+                                                                   start, end,
+                                                                   start_value, end_value):
+    """Test the 100-sample fallback for an off-grid path spanning no grid coordinates."""
+    data = test_ds_xy_no_crs['field']
+    data_cross = cross_section(data, start, end, path_type='linear')
+
+    assert data_cross.sizes['index'] == 100
+    assert_array_almost_equal(data_cross['x'].values[[0, -1]], [start[0], end[0]])
+    assert_array_almost_equal(data_cross['y'].values[[0, -1]], [start[1], end[1]])
+    assert_array_almost_equal(data_cross.values[[0, -1]], [start_value, end_value])
+
+
+def test_cross_section_linear_path_reversed(test_ds_xy_no_crs):
+    """Test that a linear path follows start-to-end order even when reversed."""
+    data = test_ds_xy_no_crs['field']
+    start, end = (2000, 1000), (0, 0)
+    data_cross = cross_section(data, start, end, steps=5, path_type='linear')
+
+    truth_x = np.linspace(start[0], end[0], 5)
+    truth_y = np.linspace(start[1], end[1], 5)
+    assert_array_almost_equal(data_cross['x'].values, truth_x)
+    assert_array_almost_equal(data_cross['y'].values, truth_y)
+    assert_array_almost_equal(data_cross.values, 2 * truth_x + 3 * truth_y)
+
+
+def test_cross_section_linear_path_without_crs(test_ds_xy_no_crs):
+    """Test that linear paths do not require CRS/georeferencing information."""
+    data = test_ds_xy_no_crs['field']
+    start, end = (0, 0), (2000, 1000)
+    data_cross = cross_section(data, start, end, steps=9, path_type='linear')
+
+    truth_x = np.linspace(start[0], end[0], 9)
+    truth_y = np.linspace(start[1], end[1], 9)
+    assert_array_almost_equal(data_cross['x'].values, truth_x)
+    assert_array_almost_equal(data_cross['y'].values, truth_y)
+    assert_array_almost_equal(data_cross.values, 2 * truth_x + 3 * truth_y)
+
+
+def test_cross_section_linear_path_dataset(test_ds_xy_no_crs):
+    """Test a linear path applied to a Dataset."""
+    start, end = (0, 0), (2000, 1000)
+    ds_cross = cross_section(test_ds_xy_no_crs, start, end, steps=5, path_type='linear')
+
+    truth_x = np.linspace(start[0], end[0], 5)
+    truth_y = np.linspace(start[1], end[1], 5)
+    assert_array_almost_equal(ds_cross['x'].values, truth_x)
+    assert_array_almost_equal(ds_cross['y'].values, truth_y)
+    assert_array_almost_equal(ds_cross['field'].values, 2 * truth_x + 3 * truth_y)
+
+
+@pytest.mark.parametrize('path_type', ['curved', 'Linear', '', None])
+def test_cross_section_invalid_path_type(test_ds_xy, path_type):
+    """Test that an invalid path_type raises a clear ValueError."""
+    data = test_ds_xy['temperature']
+    with pytest.raises(ValueError, match='Invalid path_type'):
+        cross_section(data, (36.46, -112.45), (42.95, -68.74), path_type=path_type)
+
+
+def test_cross_section_invalid_path_type_dataset(test_ds_lonlat):
+    """Test that an invalid path_type is rejected for Datasets as well."""
+    with pytest.raises(ValueError, match='Invalid path_type'):
+        cross_section(test_ds_lonlat, (30.5, 255.5), (44.5, 274.5), path_type='curved')
+
+
+def test_cross_section_linear_bad_endpoints(test_ds_xy_no_crs):
+    """Test that a linear path validates its start/end pairs."""
+    data = test_ds_xy_no_crs['field']
+    with pytest.raises(ValueError, match='two-element'):
+        cross_section(data, (0, 0, 0), (2000, 1000), path_type='linear')
+
+
+def test_cross_section_linear_error_on_missing_coordinate(test_ds_lonlat):
+    """Test that a linear path raises a clear error when x/y coordinates are missing."""
+    data_bad = test_ds_lonlat['temperature'].copy()
+    del data_bad['lat']
+    with pytest.raises(ValueError, match='Data missing required coordinate information'):
+        cross_section(data_bad, (255, 30), (275, 45), path_type='linear')
+
+
+@needs_cartopy
+def test_cross_section_geodesic_default_steps(test_ds_xy):
+    """Test that the default path remains geodesic with 100 steps."""
+    data = test_ds_xy['temperature']
+    start, end = ((36.46, -112.45), (42.95, -68.74))
+
+    data_cross = cross_section(data, start, end)
+    data_cross_explicit = cross_section(data, start, end, steps=100, path_type='geodesic')
+    assert data_cross.sizes['index'] == 100
+    xr.testing.assert_identical(data_cross, data_cross_explicit)
