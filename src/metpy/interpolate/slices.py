@@ -127,7 +127,8 @@ def cross_section(data, start, end, steps=None, interp_type='linear', path_type=
         ``path_type='geodesic'`` (the default), this is a latitude-longitude pair (units
         are degrees north and degrees east). For ``path_type='linear'``, this is an x-y
         pair in the same coordinates and units as the data's x and y coordinates (i.e.,
-        matching the values of ``data.metpy.x`` and ``data.metpy.y``).
+        matching the values of ``data.metpy.x`` and ``data.metpy.y``). Pass plain numeric
+        magnitudes in those units; no automatic Pint conversion is performed.
     end: (2, ) array-like
         A pair designating the end point of the cross section, using the same convention
         as ``start`` for the chosen ``path_type``.
@@ -136,6 +137,8 @@ def cross_section(data, start, end, steps=None, interp_type='linear', path_type=
         (including the end points) to use in the cross section. For
         ``path_type='geodesic'``, defaults to 100. For ``path_type='linear'``, defaults
         to the maximum of the number of x and y coordinate values spanned by the path.
+        Inferred counts are at least 2 when ``start`` and ``end`` differ, and fall back
+        to 100 when the path spans no x or y coordinate values (e.g., an off-grid path).
     interp_type: str, optional
         The interpolation method, either 'linear' or 'nearest' (see
         `xarray.DataArray.interp()` for details). Defaults to 'linear'.
@@ -220,7 +223,8 @@ def _linear_path(x, y, start, end, steps):
         The (x, y) end point of the path, in the coordinates of ``x`` and ``y``.
     steps: int or None
         The number of points along the path. If None, the maximum of the number of x and y
-        coordinate values spanned by the path is used.
+        coordinate values spanned by the path is used, clamped to at least 2 for distinct
+        endpoints and falling back to 100 if no grid coordinate values are spanned.
 
     Returns
     -------
@@ -240,6 +244,9 @@ def _linear_path(x, y, start, end, steps):
         if steps < 1:
             # Path spans no grid points, so fall back to the default number of steps
             steps = 100
+        elif steps < 2 and np.any(start != end):
+            # Distinct endpoints need at least the start and end samples
+            steps = 2
 
     x_target = np.linspace(start[0], end[0], steps)
     y_target = np.linspace(start[1], end[1], steps)

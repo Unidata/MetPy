@@ -324,6 +324,41 @@ def test_cross_section_linear_path_default_steps(test_ds_xy):
     assert data_cross.sizes['index'] == 6
 
 
+@pytest.mark.parametrize('start, end, start_value, end_value', [
+    ((100, 100), (300, 300), 500, 1500),
+    ((300, 300), (100, 100), 1500, 500)
+])
+def test_cross_section_linear_path_default_steps_minimum_two(test_ds_xy_no_crs,
+                                                              start, end,
+                                                              start_value, end_value):
+    """Test that distinct endpoints get at least two samples when steps is omitted."""
+    data = test_ds_xy_no_crs['field']
+    data_cross = cross_section(data, start, end, path_type='linear')
+
+    # Both axes span at most one grid coordinate, so the inferred count must grow to 2
+    assert data_cross.sizes['index'] == 2
+    assert_array_almost_equal(data_cross['x'].values, [start[0], end[0]])
+    assert_array_almost_equal(data_cross['y'].values, [start[1], end[1]])
+    assert_array_almost_equal(data_cross.values, [start_value, end_value])
+
+
+@pytest.mark.parametrize('start, end, start_value, end_value', [
+    ((100, 50), (300, 150), 350, 1050),
+    ((300, 150), (100, 50), 1050, 350)
+])
+def test_cross_section_linear_path_default_steps_off_grid_fallback(test_ds_xy_no_crs,
+                                                                   start, end,
+                                                                   start_value, end_value):
+    """Test the 100-sample fallback for an off-grid path spanning no grid coordinates."""
+    data = test_ds_xy_no_crs['field']
+    data_cross = cross_section(data, start, end, path_type='linear')
+
+    assert data_cross.sizes['index'] == 100
+    assert_array_almost_equal(data_cross['x'].values[[0, -1]], [start[0], end[0]])
+    assert_array_almost_equal(data_cross['y'].values[[0, -1]], [start[1], end[1]])
+    assert_array_almost_equal(data_cross.values[[0, -1]], [start_value, end_value])
+
+
 def test_cross_section_linear_path_reversed(test_ds_xy_no_crs):
     """Test that a linear path follows start-to-end order even when reversed."""
     data = test_ds_xy_no_crs['field']
