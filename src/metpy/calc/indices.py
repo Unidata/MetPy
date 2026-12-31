@@ -689,7 +689,7 @@ def critical_angle(pressure, u, v, height, u_storm, v_storm):
     Examples
     --------
     >>> from metpy.calc import critical_angle, wind_components
-    argsort(pressure)[::-1]>>> from metpy.units import units
+    >>> from metpy.units import units
     >>> p = [1000, 925, 850, 700, 500, 400] * units.hPa
     >>> h = [250, 700, 1500, 3100, 5720, 7120] * units.meters
     >>> wdir = [165, 180, 190, 210, 220, 250] * units.degree
