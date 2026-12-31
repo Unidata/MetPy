@@ -885,6 +885,15 @@ def test_angle_to_direction_full():
     assert_array_equal(output_dirs, expected_dirs)
 
 
+@pytest.mark.parametrize('angle, expected', [
+    (0, 'North'), (22.5, 'North North East'), (225, 'South West')
+])
+def test_angle_to_direction_full_single_angle(angle, expected):
+    """Test unabbreviated output for a scalar and a one-element array."""
+    assert angle_to_direction(angle * units.degree, full=True) == expected
+    assert_array_equal(angle_to_direction([angle] * units.degree, full=True), [expected])
+
+
 @pytest.mark.filterwarnings('ignore:invalid value encountered in remainder:RuntimeWarning')
 def test_angle_to_direction_invalid_scalar():
     """Test invalid angle."""
