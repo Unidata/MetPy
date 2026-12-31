@@ -714,7 +714,7 @@ def critical_angle(pressure, u, v, height, u_storm, v_storm):
     u_storm = u_storm.to('m/s')
     v_storm = v_storm.to('m/s')
 
-    sort_inds = np.argsort(pressure[::-1])
+    sort_inds = np.argsort(pressure)[::-1]
     pressure = pressure[sort_inds]
     height = height[sort_inds]
     u = u[sort_inds]
