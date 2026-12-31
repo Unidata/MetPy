@@ -1903,7 +1903,7 @@ def angle_to_direction(input_angle, full=False, level=3):
     round_angles[np.where(np.isnan(round_angles))] = UND_ANGLE
     if ndarray:
         round_angles = round_angles.flatten()
-    dir_str_arr = itemgetter(*round_angles)(angle_dict)  # returns str or tuple
+    dir_str_arr = [angle_dict[angle] for angle in round_angles]
     if full:
         dir_str_arr = ','.join(dir_str_arr)
         dir_str_arr = _unabbreviate_direction(dir_str_arr)
@@ -1914,7 +1914,7 @@ def angle_to_direction(input_angle, full=False, level=3):
             return np.array(dir_str_arr).reshape(origshape)
     else:
         if scalar:
-            return dir_str_arr
+            return dir_str_arr[0]
         else:
             return np.array(dir_str_arr).reshape(origshape)
 
