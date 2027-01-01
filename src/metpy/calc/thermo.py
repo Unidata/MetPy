@@ -941,6 +941,15 @@ def lfc(pressure, temperature, dewpoint, parcel_temperature_profile=None, dewpoi
     if dewpoint_start is None:
         dewpoint_start = dewpoint[0]
 
+    # Compute LCL for this parcel for future comparisons
+    this_lcl = lcl(pressure[0], parcel_temperature_profile[0], dewpoint_start)
+    return _lfc_from_lcl(pressure, temperature, dewpoint, parcel_temperature_profile,
+                         this_lcl, which=which)
+
+
+def _lfc_from_lcl(pressure, temperature, dewpoint, parcel_temperature_profile, this_lcl,
+                  which='top', dry_temperature=None, dry_parcel_profile=None):
+    """Calculate the LFC using a precomputed parcel LCL."""
     # The parcel profile and data may have the same first data point.
     # If that is the case, ignore that point to get the real first
     # intersection for the LFC calculation. Use logarithmic interpolation.
@@ -950,9 +959,6 @@ def lfc(pressure, temperature, dewpoint, parcel_temperature_profile=None, dewpoi
     else:
         x, y = find_intersections(pressure, parcel_temperature_profile,
                                   temperature, direction='increasing', log_x=True)
-
-    # Compute LCL for this parcel for future comparisons
-    this_lcl = lcl(pressure[0], parcel_temperature_profile[0], dewpoint_start)
 
     # The LFC could:
     # 1) Not exist
@@ -990,14 +996,17 @@ def lfc(pressure, temperature, dewpoint, parcel_temperature_profile=None, dewpoi
         # Otherwise, find all LFCs that exist above the LCL
         # What is returned depends on which flag as described in the docstring
         else:
-            return _multiple_el_lfc_options(x, y, idx, which, pressure,
-                                            parcel_temperature_profile, temperature,
-                                            dewpoint, intersect_type='LFC')
+            return _multiple_el_lfc_options(
+                x, y, idx, which, pressure, parcel_temperature_profile, temperature,
+                dewpoint, intersect_type='LFC', dry_temperature=dry_temperature,
+                dry_parcel_profile=dry_parcel_profile
+            )
 
 
 def _multiple_el_lfc_options(intersect_pressures, intersect_temperatures, valid_x,
                              which, pressure, parcel_temperature_profile, temperature,
-                             dewpoint, intersect_type):
+                             dewpoint, intersect_type, dry_temperature=None,
+                             dry_parcel_profile=None):
     """Choose which ELs and LFCs to return from a sounding."""
     p_list, t_list = intersect_pressures[valid_x], intersect_temperatures[valid_x]
     if which == 'all':
@@ -1010,8 +1019,13 @@ def _multiple_el_lfc_options(intersect_pressures, intersect_temperatures, valid_
         x, y = _wide_option(intersect_type, p_list, t_list, pressure,
                             parcel_temperature_profile, temperature)
     elif which == 'most_cape':
-        x, y = _most_cape_option(intersect_type, p_list, t_list, pressure, temperature,
-                                 dewpoint, parcel_temperature_profile)
+        x, y = _most_cape_option(
+            intersect_type, p_list, t_list, pressure,
+            temperature if dry_temperature is None else dry_temperature,
+            dewpoint,
+            (parcel_temperature_profile if dry_parcel_profile is None
+             else dry_parcel_profile)
+        )
     else:
         raise ValueError('Invalid option for "which". Valid options are "top", "bottom", '
                          '"wide", "most_cape", and "all".')
@@ -1154,6 +1168,14 @@ def el(pressure, temperature, dewpoint, parcel_temperature_profile=None, which='
         new_profile = _remove_nans(pressure, temperature, dewpoint, parcel_temperature_profile)
         pressure, temperature, dewpoint, parcel_temperature_profile = new_profile
 
+    return _el_from_lcl(pressure, temperature, dewpoint, parcel_temperature_profile,
+                        which=which)
+
+
+def _el_from_lcl(pressure, temperature, dewpoint, parcel_temperature_profile,
+                 lcl_pressure=None, which='top', dry_temperature=None,
+                 dry_parcel_profile=None):
+    """Calculate the EL using an optional precomputed LCL pressure."""
     # If the top of the sounding parcel is warmer than the environment, there is no EL
     if parcel_temperature_profile[-1] > temperature[-1]:
         return (units.Quantity(np.nan, pressure.units),
@@ -1163,12 +1185,15 @@ def el(pressure, temperature, dewpoint, parcel_temperature_profile=None, which='
     # and reassigned to allow np.log() to function properly.
     x, y = find_intersections(pressure[1:], parcel_temperature_profile[1:], temperature[1:],
                               direction='decreasing', log_x=True)
-    lcl_p, _ = lcl(pressure[0], temperature[0], dewpoint[0])
-    if len(x) > 0 and x[-1] < lcl_p:
-        idx = x < lcl_p
-        return _multiple_el_lfc_options(x, y, idx, which, pressure,
-                                        parcel_temperature_profile, temperature, dewpoint,
-                                        intersect_type='EL')
+    if lcl_pressure is None:
+        lcl_pressure, _ = lcl(pressure[0], temperature[0], dewpoint[0])
+    if len(x) > 0 and x[-1] < lcl_pressure:
+        idx = x < lcl_pressure
+        return _multiple_el_lfc_options(
+            x, y, idx, which, pressure, parcel_temperature_profile, temperature, dewpoint,
+            intersect_type='EL', dry_temperature=dry_temperature,
+            dry_parcel_profile=dry_parcel_profile
+        )
     else:
         return (units.Quantity(np.nan, pressure.units),
                 units.Quantity(np.nan, temperature.units))
@@ -2786,7 +2811,7 @@ def cape_cin(pressure, temperature, dewpoint, parcel_profile, which_lfc='bottom'
     >>> prof = parcel_profile(p, T[0], Td[0]).to('degC')
     >>> # calculate surface based CAPE/CIN
     >>> cape_cin(p, T, Td, prof)
-    (<Quantity(4830.74608, 'joule / kilogram')>, <Quantity(0, 'joule / kilogram')>)
+    (<Quantity(4902.33809, 'joule / kilogram')>, <Quantity(0, 'joule / kilogram')>)
 
     See Also
     --------
@@ -2825,7 +2850,11 @@ def cape_cin(pressure, temperature, dewpoint, parcel_profile, which_lfc='bottom'
     pressure, temperature, dewpoint, parcel_profile = _remove_nans(pressure, temperature,
                                                                    dewpoint, parcel_profile)
 
-    pressure_lcl, _ = lcl(pressure[0], temperature[0], dewpoint[0])
+    pressure_lcl, temperature_lcl = lcl(pressure[0], temperature[0], dewpoint[0])
+    if np.isclose(parcel_profile[0].to(temperature.units).m, temperature[0].m):
+        parcel_lcl = (pressure_lcl, temperature_lcl)
+    else:
+        parcel_lcl = lcl(pressure[0], parcel_profile[0], dewpoint[0])
     below_lcl = pressure > pressure_lcl
 
     # The mixing ratio of the parcel comes from the dewpoint below the LCL, is saturated
@@ -2837,12 +2866,14 @@ def cape_cin(pressure, temperature, dewpoint, parcel_profile, which_lfc='bottom'
     )
 
     # Convert the temperature/parcel profile to virtual temperature
-    temperature = virtual_temperature_from_dewpoint(pressure, temperature, dewpoint)
-    parcel_profile = virtual_temperature(parcel_profile, parcel_mixing_ratio)
+    virtual_temp = virtual_temperature_from_dewpoint(pressure, temperature, dewpoint)
+    virtual_parcel = virtual_temperature(parcel_profile, parcel_mixing_ratio)
 
     # Calculate LFC limit of integration
-    lfc_pressure, _ = lfc(pressure, temperature, dewpoint,
-                          parcel_temperature_profile=parcel_profile, which=which_lfc)
+    lfc_pressure, _ = _lfc_from_lcl(
+        pressure, virtual_temp, dewpoint, virtual_parcel, parcel_lcl, which=which_lfc,
+        dry_temperature=temperature, dry_parcel_profile=parcel_profile
+    )
 
     # If there is no LFC, no need to proceed.
     if np.isnan(lfc_pressure):
@@ -2851,14 +2882,16 @@ def cape_cin(pressure, temperature, dewpoint, parcel_profile, which_lfc='bottom'
         lfc_pressure = lfc_pressure.magnitude
 
     # Calculate the EL limit of integration
-    el_pressure, _ = el(pressure, temperature, dewpoint,
-                        parcel_temperature_profile=parcel_profile, which=which_el)
+    el_pressure, _ = _el_from_lcl(
+        pressure, virtual_temp, dewpoint, virtual_parcel, lcl_pressure=parcel_lcl[0],
+        which=which_el, dry_temperature=temperature, dry_parcel_profile=parcel_profile
+    )
 
     # No EL and we use the top reading of the sounding.
     el_pressure = pressure[-1].magnitude if np.isnan(el_pressure) else el_pressure.magnitude
 
     # Difference between the parcel path and measured temperature profiles
-    y = (parcel_profile - temperature).to(units.degK)
+    y = (virtual_parcel - virtual_temp).to(units.degK)
 
     # Estimate zero crossings
     x, y = _find_append_zero_crossings(np.copy(pressure), y)
@@ -3427,7 +3460,7 @@ def most_unstable_cape_cin(pressure, temperature, dewpoint, **kwargs):
     >>> Td = dewpoint_from_relative_humidity(T, rh)
     >>> # calculate most unstbale CAPE/CIN
     >>> most_unstable_cape_cin(p, T, Td)
-    (<Quantity(4830.74608, 'joule / kilogram')>, <Quantity(0, 'joule / kilogram')>)
+    (<Quantity(4921.07107, 'joule / kilogram')>, <Quantity(0, 'joule / kilogram')>)
 
     See Also
     --------

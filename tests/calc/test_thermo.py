@@ -2379,9 +2379,83 @@ def test_cape_cin_value_error():
                          -35.9, -26.7, -37.7, -43.1, -33.9, -40.9, -46.1, -34.9, -33.9,
                          -33.7, -33.3, -42.5, -50.3, -49.7, -49.5, -58.3, -61.3]) * units.degC
     cape, cin = surface_based_cape_cin(pressure, temperature, dewpoint)
-    expected_cape, expected_cin = 2161.912443 * units('joules/kg'), 0.0 * units('joules/kg')
+    expected_cape, expected_cin = 2206.730694 * units('joules/kg'), 0.0 * units('joules/kg')
     assert_almost_equal(cape, expected_cape, 3)
     assert_almost_equal(cin, expected_cin, 3)
+
+
+def test_cape_cin_zero_cin_uses_dry_lcl():
+    """Test cape_cin uses dry-temperature LCL for LFC fallback (#4260)."""
+    p = np.array([1000.0, 918.0, 841.3, 769.6, 702.8, 640.6, 582.8, 529.3, 479.7, 434.0,
+                  391.8, 352.9, 317.2, 284.5, 254.5, 227.1, 202.1, 172.7, 147.6, 126.2,
+                  107.9]) * units.hPa
+    t = np.array([28.85, 20.92, 15.44, 10.15, 4.96, -0.15, -5.22, -10.26, -15.28, -20.31,
+                  -25.34, -30.37, -35.43, -40.51, -45.62, -50.76, -55.93, -55.73, -55.53,
+                  -55.31, -55.08]) * units.degC
+    td = np.array([19.04, 17.68, 14.56, 8.72, 2.96, -2.76, -8.45, -14.12, -19.79, -25.46,
+                   -31.15, -36.87, -42.63, -48.44, -54.34, -60.34, -66.51, -66.34, -66.15,
+                   -65.96, -65.76]) * units.degC
+
+    prof = parcel_profile(p, t[0], td[0])
+    cape, cin = cape_cin(p, t, td, prof)
+    assert_almost_equal(cape, 2302.2679 * units('joule / kilogram'), 3)
+    assert_almost_equal(cin, 0.0 * units('joule / kilogram'), 3)
+
+    sbcape, sbcin = surface_based_cape_cin(p, t, td)
+    assert_almost_equal(sbcape, 2303.1368 * units('joule / kilogram'), 3)
+    assert_almost_equal(sbcin, 0.0 * units('joule / kilogram'), 3)
+
+
+def test_cape_cin_el_between_dry_and_virtual_lcl():
+    """Test cape_cin keeps an EL between the dry-T and virtual-T LCLs (#4260)."""
+    # Dry-T LCL is ~866 hPa while Tv-based LCL is ~835 hPa; EL sits near 845 hPa.
+    p = np.array([1000.0, 918.0, 866.0, 850.0, 840.0, 700.0]) * units.hPa
+    t = np.array([28.85, 20.92, 16.0, 15.0, 17.5, 10.0]) * units.degC
+    td = np.array([19.04, 17.68, 15.0, 14.0, 10.0, 0.0]) * units.degC
+
+    prof = parcel_profile(p, t[0], td[0])
+    cape, cin = cape_cin(p, t, td, prof)
+    assert_almost_equal(cape, 7.300985 * units('joule / kilogram'), 3)
+    assert_almost_equal(cin, 0.0 * units('joule / kilogram'), 3)
+
+
+def test_cape_cin_most_cape_uses_dry_profiles(multiple_intersections):
+    """Test most_cape in cape_cin uses dry LCL and avoids double virtualization (#4260)."""
+    levels, temperatures, dewpoints = multiple_intersections
+    prof = parcel_profile(levels, temperatures[0], dewpoints[0]).to('degC')
+    cape_top, _ = cape_cin(levels, temperatures, dewpoints, prof,
+                           which_lfc='top', which_el='top')
+    cape_most, _ = cape_cin(levels, temperatures, dewpoints, prof,
+                            which_lfc='most_cape', which_el='most_cape')
+    assert_almost_equal(cape_most, cape_top, 3)
+
+    # Lower positive layer sits between dry-T LCL (~866 hPa) and Tv LCL (~835 hPa),
+    # with two real ELs so both _lfc_from_lcl and _el_from_lcl exercise _most_cape_option.
+    p = np.array([1000.0, 918.0, 866.0, 860.0, 850.0, 840.0, 830.0, 760.0, 740.0, 720.0,
+                  700.0]) * units.hPa
+    t = np.array([28.85, 22.0, 17.5, 16.0, 10.0, 16.5, 18.0, 13.0, 10.5, 13.0,
+                  12.0]) * units.degC
+    td = np.array([19.04, 17.0, 14.0, 12.0, 9.0, 10.0, 10.0, 5.0, 5.0, 5.0,
+                   0.0]) * units.degC
+    two_layer_prof = parcel_profile(p, t[0], td[0])
+    cape_mc, _ = cape_cin(p, t, td, two_layer_prof, which_lfc='most_cape',
+                          which_el='most_cape')
+    cape_bm, _ = cape_cin(p, t, td, two_layer_prof, which_lfc='bottom', which_el='most_cape')
+    assert_almost_equal(cape_mc, 25.633596 * units('joule / kilogram'), 3)
+    assert_almost_equal(cape_bm, 25.633596 * units('joule / kilogram'), 3)
+
+
+def test_cape_cin_custom_parcel_el_uses_parcel_lcl():
+    """Test custom parcel EL filtering uses the parcel LCL rather than env LCL (#4260)."""
+    # Env LCL is ~866 hPa, cooler parcel LCL is ~918 hPa, and EL sits near 893 hPa.
+    p = np.array([1000.0, 920.0, 900.0, 880.0, 860.0, 700.0]) * units.hPa
+    t = np.array([28.85, 20.0, 17.0, 17.5, 20.0, 10.0]) * units.degC
+    td = np.array([19.04, 15.0, 14.0, 12.0, 10.0, 0.0]) * units.degC
+    prof = parcel_profile(p, t[0] - 4 * units.delta_degC, td[0])
+
+    cape, cin = cape_cin(p, t, td, prof)
+    assert_almost_equal(cape, 0.685844 * units('joule / kilogram'), 3)
+    assert_almost_equal(cin, -74.328538 * units('joule / kilogram'), 3)
 
 
 def test_lcl_grid_surface_lcls():
