@@ -455,8 +455,9 @@ def _metars_to_dataframe(metar_iter, *, year=None, month=None):
                             'temperature': 'air_temperature',
                             'dewpoint': 'dew_point_temperature'})
 
-    # Drop duplicate values
-    df = df.drop_duplicates(subset=['date_time', 'latitude', 'longitude'], keep='last')
+    # Drop duplicate reports--stations missing from the station table have no location, so
+    # identify stations by ID
+    df = df.drop_duplicates(subset=['date_time', 'station_id'], keep='last')
 
     # Calculate sea-level pressure from function in metpy.calc
     df['air_pressure_at_sea_level'] = altimeter_to_sea_level_pressure(
